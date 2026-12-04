@@ -26,7 +26,7 @@ the highest precedence of all.
 Infrastructure reads the source file and extracts:
 
 - **Magic comments**: `% !TeX program = ...` directives
-- **Preamble text**: everything before `\begin{document}`
+- **Preamble text**: all content before `\begin{document}`
 
 These are packaged into a `SourceInputs` object. The domain detection function consumes this
 typed input and the resolved configuration — it never reads files directly.

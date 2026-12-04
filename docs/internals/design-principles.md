@@ -213,13 +213,13 @@ Preserve provenance for any config or magic-comment path until it has been ancho
 - magic-comment paths anchor to the source file directory
 - CLI paths anchor to the current working directory
 
-Do not flatten everything into strings too early.
+Do not flatten all of them into strings too early.
 
 ## 6. Workflow Orchestration
 
 ### 6.1 Application Responsibilities
 
-The build use-case should sequence the following steps and nothing more:
+The build use-case should sequence only the following steps:
 
 1. Resolve workspace and source context.
 2. Load and merge configuration layers.

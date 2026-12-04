@@ -269,7 +269,7 @@ The command creates `scripts/ktisma` in the workspace root -- a shell wrapper
 that sets `KTISMA_ROOT` and delegates to the vendored ktisma entry
 point -- and prints the VS Code configuration snippet to stdout. The wrapper may hold edits of the
 researcher, so an existing wrapper is overwritten only with `--force`. Without `--force`, the
-command stops with exit code `2` and an error that names the wrapper, and writes nothing. The
+command stops with exit code `2` and an error that names the wrapper, and does not write any file. The
 command writes no configuration file.
 
 ### `tex`
