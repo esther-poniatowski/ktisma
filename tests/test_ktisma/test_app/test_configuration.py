@@ -258,7 +258,7 @@ def test_outermost_overlay_requires_the_schema_key_without_a_root_file(tmp_path:
     [
         "ktisma:configuration@9",
         "ktisma:configuration",
-        "elenchos:configuration@1",
+        "lab:configuration@1",
         2,
         ["ktisma:configuration@2"],
     ],
