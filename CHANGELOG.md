@@ -102,3 +102,10 @@ below loses its former name in this release, without an alias, a fallback or a w
   `--force` is given; it skipped the wrapper silently. The wrapper sets `KTISMA_ROOT`. A wrapper
   written by an earlier release sets `KTISMA_WORKSPACE_ROOT`, which Ktisma now ignores: rerun
   `ktisma init --force`, or replace the variable in that script by hand.
+
+### Changed (samples)
+
+- The tests and two docstrings replace the samples taken from consumers by neutral ones. The
+  TeX dependency of the configuration tests is named `lab`, the artifact folders of the routing
+  tests sit under `items/`, the user placeholder is named `owner`, and the source folders are named
+  `notes-tex`. Each test keeps the path shape and the routing rule that it checks.

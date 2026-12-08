@@ -92,7 +92,7 @@ class ResolvedConfig:
     routes: dict[str, str] = field(default_factory=dict)
     variants: dict[str, VariantConfig] = field(default_factory=dict)
     provenance: list[str] = field(default_factory=list)
-    # User-defined values substituted for `{name}` in output paths, e.g. `author`.
+    # User-defined values substituted for `{name}` in output paths, e.g. `owner`.
     placeholders: dict[str, str] = field(default_factory=dict)
     tex: TexConfig = field(default_factory=TexConfig)
     # State folder of the workspace, relative to the workspace root; set by the workspace-root file.

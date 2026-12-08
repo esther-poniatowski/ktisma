@@ -44,7 +44,7 @@ def resolve_artifact_name(ctx: SourceContext, config: ResolvedConfig) -> Optiona
 
     An ancestor qualifies when its workspace-relative path matches one of
     ``config.routing.artifact_dirs`` component by component (``fnmatch`` per component, so a
-    pattern ``artifacts/*`` names the directories directly under ``artifacts/`` and no deeper one).
+    pattern ``items/*`` names the directories directly under ``items/`` and no deeper one).
     """
     patterns = [PurePosixPath(p).parts for p in config.routing.artifact_dirs]
     if not patterns:
