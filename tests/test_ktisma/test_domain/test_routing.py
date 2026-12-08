@@ -319,10 +319,10 @@ class TestSuffixConvention:
 
     def test_deep_nested_suffix_dir(self) -> None:
         """Suffix dir at arbitrary depth below workspace root."""
-        ctx = _ctx(source="projects/subproject/presentations-tex/overview.tex")
+        ctx = _ctx(source="work/part/notes-tex/overview.tex")
         cfg = _cfg()
         decision = resolve_route(ctx, _inputs(), cfg)
-        assert decision.destination == WS / "projects/subproject/presentations-pdfs/overview.pdf"
+        assert decision.destination == WS / "work/part/notes-pdfs/overview.pdf"
         assert decision.fallback is False
         assert "suffix convention" in (decision.matched_rule or "")
 
@@ -406,10 +406,10 @@ class TestCollapseEntrypointNames:
 
     def test_collapse_deep_nested_suffix_dir(self) -> None:
         """Collapse works when -tex dir is deep below workspace root."""
-        ctx = _ctx(source="projects/research/presentations-tex/deck-name/main.tex")
+        ctx = _ctx(source="work/study/notes-tex/deck-name/main.tex")
         cfg = _cfg(collapse_entrypoint_names=True)
         decision = resolve_route(ctx, _inputs(), cfg)
-        assert decision.destination == WS / "projects/research/presentations-pdfs/deck-name.pdf"
+        assert decision.destination == WS / "work/study/notes-pdfs/deck-name.pdf"
         assert "entrypoint collapse" in (decision.matched_rule or "")
 
 
@@ -566,30 +566,30 @@ def _placeholder_cfg(
 
 class TestArtifactName:
     def test_nearest_matching_ancestor(self) -> None:
-        cfg = _placeholder_cfg(artifact_dirs=["artifacts/*"])
-        ctx = _ctx(source="artifacts/topic_poster_ccn2026/poster-tex/poster.tex")
-        assert resolve_artifact_name(ctx, cfg) == "topic_poster_ccn2026"
+        cfg = _placeholder_cfg(artifact_dirs=["items/*"])
+        ctx = _ctx(source="items/item-1/poster-tex/poster.tex")
+        assert resolve_artifact_name(ctx, cfg) == "item-1"
 
     def test_pattern_matches_whole_path_component_by_component(self) -> None:
-        # `artifacts/*` must not match a directory nested deeper under an artifact.
-        cfg = _placeholder_cfg(artifact_dirs=["artifacts/*"])
-        ctx = _ctx(source="artifacts/a_poster/poster-tex/parts/block.tex")
-        assert resolve_artifact_name(ctx, cfg) == "a_poster"
+        # `items/*` must not match a directory nested deeper under an artifact.
+        cfg = _placeholder_cfg(artifact_dirs=["items/*"])
+        ctx = _ctx(source="items/item-2/poster-tex/parts/block.tex")
+        assert resolve_artifact_name(ctx, cfg) == "item-2"
 
     def test_no_pattern_or_no_match(self) -> None:
         ctx = _ctx(source="notes/draft.tex")
         assert resolve_artifact_name(ctx, _placeholder_cfg()) is None
-        assert resolve_artifact_name(ctx, _placeholder_cfg(artifact_dirs=["artifacts/*"])) is None
+        assert resolve_artifact_name(ctx, _placeholder_cfg(artifact_dirs=["items/*"])) is None
 
 
 class TestPlaceholderExpansion:
     def test_magic_comment_with_artifact_and_user_placeholder(self) -> None:
-        cfg = _placeholder_cfg(artifact_dirs=["artifacts/*"], placeholders={"author": "Doe"})
-        ctx = _ctx(source="artifacts/topic_poster_ccn2026/poster-tex/poster.tex")
-        inputs = _inputs(magic={"output": "../poster-pdfs/{author}_{artifact}.pdf"})
+        cfg = _placeholder_cfg(artifact_dirs=["items/*"], placeholders={"owner": "Doe"})
+        ctx = _ctx(source="items/item-1/poster-tex/poster.tex")
+        inputs = _inputs(magic={"output": "../poster-pdfs/{owner}_{artifact}.pdf"})
         decision = resolve_route(ctx, inputs, cfg)
         assert Path(os.path.normpath(decision.destination)) == (
-            WS / "artifacts/topic_poster_ccn2026/poster-pdfs/Doe_topic_poster_ccn2026.pdf"
+            WS / "items/item-1/poster-pdfs/Doe_item-1.pdf"
         )
         assert decision.diagnostics == []
 
@@ -607,18 +607,18 @@ class TestPlaceholderExpansion:
 
     def test_unknown_placeholder_is_an_error(self) -> None:
         ctx = _ctx(source="project-tex/main.tex")
-        _, diags = expand_placeholders("{author}.pdf", ctx, default_config())
+        _, diags = expand_placeholders("{owner}.pdf", ctx, default_config())
         assert len(diags) == 1 and "[placeholders]" in diags[0].message
 
     def test_route_target_expansion(self) -> None:
         cfg = _placeholder_cfg(
-            artifact_dirs=["artifacts/*"],
-            placeholders={"author": "Doe"},
-            routes={"artifacts/*/poster-tex/poster.tex": "/out/{author}_{artifact}.pdf"},
+            artifact_dirs=["items/*"],
+            placeholders={"owner": "Doe"},
+            routes={"items/*/poster-tex/poster.tex": "/out/{owner}_{artifact}.pdf"},
         )
-        ctx = _ctx(source="artifacts/x_poster/poster-tex/poster.tex")
+        ctx = _ctx(source="items/item-3/poster-tex/poster.tex")
         decision = resolve_route(ctx, _inputs(), cfg)
-        assert decision.destination == Path("/out/Doe_x_poster.pdf")
+        assert decision.destination == Path("/out/Doe_item-3.pdf")
 
     def test_unresolved_route_target_is_an_error(self) -> None:
         cfg = _placeholder_cfg(routes={"project-tex/main.tex": "/out/{artifact}.pdf"})

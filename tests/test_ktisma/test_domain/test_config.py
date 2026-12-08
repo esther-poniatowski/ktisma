@@ -589,11 +589,11 @@ class TestTexDependencyConfig:
     @classmethod
     def dependency(cls, **overrides: Any) -> dict[str, Any]:
         result: dict[str, Any] = {
-            "name": "scholia",
-            "repository": "https://example.test/scholia.git",
+            "name": "lab",
+            "repository": "https://example.test/lab.git",
             "commit": cls.COMMIT,
             "builder": "l3build",
-            "provides": ["scholia.sty"],
+            "provides": ["lab.sty"],
         }
         result.update(overrides)
         return result
@@ -611,7 +611,7 @@ class TestTexDependencyConfig:
         [
             ({"tex": []}, "type-mismatch"),
             ({"tex": {"dependencies": {}}}, "type-mismatch"),
-            ({"tex": {"dependencies": ["scholia"]}}, "type-mismatch"),
+            ({"tex": {"dependencies": ["lab"]}}, "type-mismatch"),
             ({"tex": {"unknown": True}}, "unknown-key"),
             (
                 {"tex": {"dependencies": [{"unknown": True}]}},
@@ -628,7 +628,7 @@ class TestTexDependencyConfig:
     @pytest.mark.parametrize(
         ("field", "value", "code"),
         [
-            ("name", "Scholia", "invalid-tex-dependency-name"),
+            ("name", "Lab", "invalid-tex-dependency-name"),
             ("name", "two words", "invalid-tex-dependency-name"),
             ("repository", "", "invalid-tex-repository"),
             ("repository", "   ", "invalid-tex-repository"),
@@ -673,9 +673,9 @@ class TestTexDependencyConfig:
         [
             [],
             [""],
-            ["../scholia.sty"],
-            ["/scholia.sty"],
-            ["scholia.sty", "scholia.sty"],
+            ["../lab.sty"],
+            ["/lab.sty"],
+            ["lab.sty", "lab.sty"],
         ],
     )
     def test_provides_must_name_unique_relative_entries(self, provides: list[str]) -> None:
@@ -705,7 +705,7 @@ class TestTexDependencyConfig:
             ),
             TexDependency(
                 name="zeta",
-                repository="https://example.test/scholia.git",
+                repository="https://example.test/lab.git",
                 commit=self.COMMIT,
                 builder="l3build",
                 provides=("zeta-a.sty", "zeta-b.sty"),
@@ -718,13 +718,13 @@ class TestTexDependencyConfig:
 class TestPlaceholderConfig:
     def test_valid_placeholders_and_artifact_dirs(self) -> None:
         data = {
-            "placeholders": {"author": "Doe"},
-            "routing": {"artifact_dirs": ["artifacts/*"]},
+            "placeholders": {"owner": "Doe"},
+            "routing": {"artifact_dirs": ["items/*"]},
         }
         assert validate_config(data) == []
         cfg = resolve_config(_merged_with_defaults(data), ["test"])
-        assert cfg.placeholders == {"author": "Doe"}
-        assert cfg.routing.artifact_dirs == ["artifacts/*"]
+        assert cfg.placeholders == {"owner": "Doe"}
+        assert cfg.routing.artifact_dirs == ["items/*"]
 
     @pytest.mark.parametrize("name", ["stem", "artifact", "variant", "1bad", "with space"])
     def test_invalid_placeholder_names(self, name: str) -> None:
@@ -732,11 +732,11 @@ class TestPlaceholderConfig:
         assert any(d.code == "invalid-placeholder-name" for d in diags)
 
     def test_placeholder_value_must_be_string(self) -> None:
-        diags = validate_config({"placeholders": {"author": 3}})
+        diags = validate_config({"placeholders": {"owner": 3}})
         assert any(d.code == "type-mismatch" for d in diags)
 
     def test_artifact_dirs_must_be_array_of_strings(self) -> None:
-        diags = validate_config({"routing": {"artifact_dirs": "artifacts/*"}})
+        diags = validate_config({"routing": {"artifact_dirs": "items/*"}})
         assert any(d.code == "type-mismatch" for d in diags)
 
 

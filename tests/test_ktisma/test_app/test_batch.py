@@ -21,7 +21,7 @@ from .test_build import (
 
 
 def test_batch_recurses_and_only_builds_entrypoints(tmp_path: Path) -> None:
-    source_dir = tmp_path / "presentations-tex"
+    source_dir = tmp_path / "notes-tex"
     deck_dir = source_dir / "deck"
     deck_dir.mkdir(parents=True)
     (deck_dir / "main.tex").write_text(
