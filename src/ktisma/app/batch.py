@@ -1,3 +1,5 @@
+"""Use-case that builds the entrypoints of a directory tree."""
+
 from __future__ import annotations
 
 import re
@@ -24,6 +26,8 @@ _DOCUMENT_CLASS_RE = re.compile(
 
 @dataclass(frozen=True)
 class BatchResult:
+    """Outcome of a batch, with one result per file whose build ran."""
+
     exit_code: ExitCode
     results: list[tuple[Path, BuildResult]] = field(default_factory=list)
     diagnostics: list[Diagnostic] = field(default_factory=list)

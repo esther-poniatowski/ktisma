@@ -1,3 +1,10 @@
+"""Use-case that builds one source: from its configuration to the PDF at its destination.
+
+The sequence resolves the configuration, the engine and the route, checks the prerequisites, takes
+the lock of the build directory, compiles, copies the PDF to its destination, and applies the
+cleanup policy. A dry run stops before the prerequisites.
+"""
+
 from __future__ import annotations
 
 import json
@@ -36,6 +43,12 @@ from .protocols import (
 
 @dataclass(frozen=True)
 class BuildResult:
+    """Outcome of one build, with the decisions taken before it stopped.
+
+    A field left at ``None`` belongs to a step that the build did not reach. ``produced_paths``
+    holds the PDF at its destination, and is empty when no copy took place.
+    """
+
     exit_code: ExitCode
     engine: Optional[EngineDecision] = None
     route: Optional[RouteDecision] = None
@@ -507,6 +520,12 @@ def _finalize_route_decision(
     base_route: RouteDecision,
     variant: Optional[VariantSpec],
 ) -> RouteDecision:
+    """Apply the variant and the filename suffix to the destination of the source.
+
+    An output file named by the request is returned unchanged. Otherwise the output of the variant
+    replaces the destination, unless the request names an output directory, and the suffix changes
+    the file name only.
+    """
     destination = base_route.destination
     matched_rule = base_route.matched_rule
     diagnostics = list(base_route.diagnostics)
@@ -575,6 +594,7 @@ def _check_build_prerequisites(
     probe: PrerequisiteProbe,
     engine: str,
 ) -> list[Diagnostic]:
+    """Return one error diagnostic per absent program among latexmk and the engine."""
     diagnostics: list[Diagnostic] = []
     latexmk_check = probe.check_latexmk()
     if not latexmk_check.available:
@@ -609,6 +629,12 @@ def _resolve_engine_decision(
     engine_rules: Optional[list[EngineRule]],
     diagnostics: list[Diagnostic],
 ) -> EngineDecision:
+    """Select the engine of a build.
+
+    The option ``--engine`` precedes the engine of the variant, which precedes detection from the
+    source. An unknown engine given by the option is passed on with a warning, added to
+    ``diagnostics``.
+    """
     if request.engine_override:
         if request.engine_override not in VALID_ENGINES:
             diagnostics.append(
@@ -641,6 +667,7 @@ def _render_filename_suffix(
     stem: str,
     variant_name: Optional[str],
 ) -> str:
+    """Fill in the template of a filename suffix, and reject an unknown placeholder."""
     try:
         return template.format(stem=stem, variant=variant_name or "")
     except KeyError as exc:  # pragma: no cover - validated in config and guarded here
@@ -653,6 +680,7 @@ def _should_replace_output_name(
     config: ResolvedConfig,
     variant: Optional[VariantSpec],
 ) -> bool:
+    """Return whether a filename suffix applies: with a variant, or when one is configured."""
     if variant is not None:
         return True
     return config.routing.default_filename_suffix != ""
@@ -663,6 +691,11 @@ def _resolve_output_override(
     raw_output: str,
     output_name: str,
 ) -> Path:
+    """Return the destination that the ``output`` of a variant names.
+
+    A relative path is anchored at the folder of the source. A path that ends with ``/`` or has no
+    extension names a folder, which receives ``output_name``.
+    """
     override_path = Path(raw_output).expanduser()
     if not override_path.is_absolute():
         override_path = ctx.source_dir / override_path
@@ -677,6 +710,10 @@ def _write_build_metadata(
     variant: Optional[VariantSpec],
     workspace_ops: WorkspaceOps,
 ) -> None:
+    """Record the source and the variant of a build directory.
+
+    ``ktisma clean`` reads this record to recognize the variant directories of a source.
+    """
     payload = {
         "source": _canonical_source_identity(ctx.source_file),
         "variant": variant.name if variant is not None else None,
@@ -698,6 +735,10 @@ def _materialize_output(
     post_processor: Optional[PostProcessor],
     diagnostics: list[Diagnostic],
 ) -> bool:
+    """Copy the PDF to its destination, then run the post-processor when there is one.
+
+    Returns whether both succeeded; a failure adds a diagnostic to ``diagnostics``.
+    """
     try:
         materializer.materialize(source, destination)
         if post_processor is not None:

@@ -1,3 +1,5 @@
+"""Rendering of the diagnostics for a terminal, and the logging of the command line."""
+
 from __future__ import annotations
 
 import logging

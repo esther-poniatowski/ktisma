@@ -1,3 +1,8 @@
+"""Composition root: supplies the infrastructure to the use-cases.
+
+Each function is the entry point of one command, for the command line and for a Python caller.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

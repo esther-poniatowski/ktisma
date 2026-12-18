@@ -1,3 +1,5 @@
+"""Exclusive locks of the build directories, held as files."""
+
 from __future__ import annotations
 
 import json

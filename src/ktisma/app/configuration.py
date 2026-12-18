@@ -1,3 +1,5 @@
+"""Loading of the configuration that applies to one source, from its files to validated values."""
+
 from __future__ import annotations
 
 import copy

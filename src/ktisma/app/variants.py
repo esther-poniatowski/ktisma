@@ -1,3 +1,5 @@
+"""Use-case that builds every variant that the configuration of a source declares."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,6 +17,8 @@ from .protocols import BuildServices
 
 @dataclass(frozen=True)
 class VariantsResult:
+    """Outcome of the builds of all variants, with one result per variant that ran."""
+
     exit_code: ExitCode
     results: list[tuple[VariantSpec, BuildResult]] = field(default_factory=list)
     diagnostics: list[Diagnostic] = field(default_factory=list)

@@ -42,6 +42,7 @@ class InstalledFile:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "InstalledFile":
+        """Return the entry that `to_dict` wrote."""
         return cls(path=str(data["path"]), sha256=str(data["sha256"]))
 
 
@@ -70,6 +71,7 @@ class InstalledTexDependency:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "InstalledTexDependency":
+        """Return the entry that `to_dict` wrote."""
         return cls(
             name=str(data["name"]),
             repository=str(data["repository"]),
@@ -115,6 +117,7 @@ class TexReceipt:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "TexReceipt":
+        """Return the receipt that `to_dict` wrote, and reject one in another format."""
         _require_receipt_schema(data)
         return cls(
             record_digest=str(data["record_digest"]),

@@ -1,3 +1,5 @@
+"""Values that describe one request: its source, its options and its variant."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -8,6 +10,8 @@ from typing import ClassVar, Optional
 
 @dataclass(frozen=True)
 class SourceContext:
+    """Location of a source: the file, its folder, and the root of its workspace."""
+
     source_file: Path
     source_dir: Path
     workspace_root: Path
@@ -15,12 +19,21 @@ class SourceContext:
 
 @dataclass(frozen=True)
 class ToolkitInfo:
+    """Location of an installation of Ktisma, and the way it was installed."""
+
     toolkit_root: Path
     installation_mode: str  # "vendored" | "development" | "installed"
 
 
 @dataclass(frozen=True)
 class BuildRequest:
+    """Options of one build, as the caller gives them.
+
+    A field left at ``None`` leaves the choice to the source and to the configuration.
+    ``variant_spec`` supplies a complete variant, whereas ``variant`` names one of the
+    configuration.
+    """
+
     watch: bool = False
     dry_run: bool = False
     engine_override: Optional[str] = None
@@ -49,6 +62,12 @@ class SourceInputs:
 
 @dataclass(frozen=True)
 class VariantSpec:
+    """Variant applied to one build.
+
+    ``payload`` is the TeX code executed before the source, and ``name`` distinguishes the build
+    directory and the output file of the variant.
+    """
+
     name: str
     payload: str
     engine_override: Optional[str] = None

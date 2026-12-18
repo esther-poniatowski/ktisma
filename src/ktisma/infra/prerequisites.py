@@ -1,3 +1,5 @@
+"""Detection of the programs and of the Python version that a build requires."""
+
 from __future__ import annotations
 
 import importlib.util

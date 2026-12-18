@@ -1,3 +1,5 @@
+"""Use-case that checks the programs and the configuration that a build requires."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -13,6 +15,8 @@ from .protocols import ConfigLoader, PrerequisiteCheck, PrerequisiteProbe
 
 @dataclass(frozen=True)
 class DoctorResult:
+    """Outcome of the checks, with one entry per program or capability examined."""
+
     exit_code: ExitCode
     checks: list[PrerequisiteCheck] = field(default_factory=list)
     diagnostics: list[Diagnostic] = field(default_factory=list)

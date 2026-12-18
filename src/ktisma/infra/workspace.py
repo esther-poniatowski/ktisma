@@ -1,3 +1,5 @@
+"""Resolution of the workspace root, and the file operations that the use-cases require."""
+
 from __future__ import annotations
 
 import shutil
@@ -54,6 +56,7 @@ class FileWorkspaceOps:
         return path.read_bytes()
 
     def write_text(self, path: Path, content: str) -> None:
+        """Write UTF-8 text to a file, creating its parent folders."""
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 

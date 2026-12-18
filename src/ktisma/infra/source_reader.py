@@ -1,3 +1,5 @@
+"""Extraction of the preamble and of the magic comments from a source file."""
+
 from __future__ import annotations
 
 import re

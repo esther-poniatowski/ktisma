@@ -1,3 +1,5 @@
+"""Use-cases that report the engine and the route of a source without compiling it."""
+
 from __future__ import annotations
 
 from typing import Optional

@@ -1,3 +1,5 @@
+"""Use-case that removes the build directories of a source, or one build directory."""
+
 from __future__ import annotations
 
 import json
@@ -16,6 +18,8 @@ from .protocols import ConfigLoader, WorkspaceOps
 
 @dataclass(frozen=True)
 class CleanResult:
+    """Outcome of a cleaning, with the directories that were removed."""
+
     exit_code: ExitCode
     removed_dirs: list[Path] = field(default_factory=list)
     diagnostics: list[Diagnostic] = field(default_factory=list)
@@ -160,6 +164,10 @@ def _lies_in_state_folder(target: Path, workspace_root: Path, config_loader: Con
 
 
 def _read_build_metadata(metadata_file: Path, workspace_ops: WorkspaceOps) -> dict[str, object]:
+    """Return the metadata of a build directory, empty when the file is absent or invalid.
+
+    An empty result matches no source, so a directory with unreadable metadata is kept.
+    """
     if not workspace_ops.path_exists(metadata_file):
         return {}
     try:

@@ -1,3 +1,5 @@
+"""Configuration of the VS Code extension LaTeX Workshop, so that it builds with Ktisma."""
+
 from __future__ import annotations
 
 import json

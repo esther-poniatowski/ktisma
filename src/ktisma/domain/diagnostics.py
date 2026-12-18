@@ -1,3 +1,5 @@
+"""Messages that the use-cases return to their caller, in place of printing them."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -6,6 +8,8 @@ from typing import Optional
 
 
 class DiagnosticLevel(Enum):
+    """Severity of a diagnostic, from information to error."""
+
     INFO = "info"
     WARNING = "warning"
     ERROR = "error"
@@ -13,6 +17,12 @@ class DiagnosticLevel(Enum):
 
 @dataclass(frozen=True)
 class Diagnostic:
+    """One message for the user.
+
+    ``code`` identifies the kind of the message for a program, and ``evidence`` lists the
+    observations that support it.
+    """
+
     level: DiagnosticLevel
     component: str
     code: str
@@ -20,6 +30,7 @@ class Diagnostic:
     evidence: Optional[list[str]] = field(default=None)
 
     def to_dict(self) -> dict[str, object]:
+        """Return the JSON form of the diagnostic, without ``evidence`` when there is none."""
         result: dict[str, object] = {
             "level": self.level.value,
             "component": self.component,

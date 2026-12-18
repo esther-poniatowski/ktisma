@@ -55,6 +55,8 @@ class TexSnapshotStore(Protocol):
 
 @dataclass(frozen=True)
 class TexRuntimeServices:
+    """Services that read and verify a snapshot, without fetching or installing a package."""
+
     config_loader: ConfigLoader
     resolver: TexPathResolver
     store: TexSnapshotStore
@@ -63,6 +65,8 @@ class TexRuntimeServices:
 
 @dataclass(frozen=True)
 class TexInstallServices:
+    """Services that install a snapshot: those that verify it, a fetcher, builders and a lock."""
+
     runtime: TexRuntimeServices
     source_fetcher: TexSourceFetcher
     builders: Mapping[str, TexPackageBuilder]
@@ -71,6 +75,12 @@ class TexInstallServices:
 
 @dataclass(frozen=True)
 class TexDependencyResult:
+    """Outcome of the installation, the check or the inspection of the TeX dependencies.
+
+    ``resolved_entrypoints`` maps each ``DEPENDENCY:ENTRYPOINT`` name to the file that provides
+    it.
+    """
+
     exit_code: ExitCode
     record_digest: Optional[str] = None
     texmf_root: Optional[Path] = None
@@ -98,6 +108,7 @@ class ConfiguredTexRuntimeVerifier:
     services: TexRuntimeServices
 
     def verify(self, workspace_root: Path) -> TexRuntimeCheck:
+        """Check the selected snapshot, and return its TeX tree only when the check succeeds."""
         result = execute_tex_check(workspace_root, self.services)
         return TexRuntimeCheck(
             texmf_root=(result.texmf_root if result.exit_code == ExitCode.SUCCESS else None),
@@ -144,6 +155,12 @@ def _install_new_snapshot(
     digest: str,
     services: TexInstallServices,
 ) -> TexDependencyResult:
+    """Fetch, build and assemble every dependency, then publish the snapshot.
+
+    All the work takes place in a staging folder, removed in every case. The snapshot is published
+    only after each commit matches its declaration, no two packages install the same path, and each
+    entry point resolves to its own package.
+    """
     runtime = services.runtime
     dependencies = config.tex.dependencies
     stage = runtime.store.create_stage(state_root)
@@ -294,6 +311,7 @@ def execute_tex_resolve(
 
 
 def _load_root_config(workspace_root: Path, services: TexRuntimeServices) -> ResolvedConfig:
+    """Load the configuration of the workspace root, without the overlay of any folder."""
     config, _ = load_resolved_config(workspace_root, workspace_root, services.config_loader)
     return config
 
@@ -305,6 +323,12 @@ def _check_snapshot(
     expected_digest: Optional[str] = None,
     require_active: bool = True,
 ) -> TexDependencyResult:
+    """Compare a snapshot with the declared dependencies and with its own receipt.
+
+    The checks proceed from the pointer to the files: the selected digest, the presence of the
+    snapshot, the receipt, the digest of each file, and the entry points. The first failure ends the
+    check. With ``require_active`` false, the snapshot need not be the selected one.
+    """
     dependencies = config.tex.dependencies
     digest = expected_digest or dependency_record_digest(dependencies)
     if require_active and services.store.read_active_digest(state_root) != digest:
@@ -384,6 +408,7 @@ def _compare_receipt(
     dependencies: tuple[TexDependency, ...],
     digest: str,
 ) -> Optional[str]:
+    """Return the first difference between a receipt and the declaration, or ``None``."""
     if receipt.record_digest != digest:
         return "The receipt header differs from the root dependency record."
     declared = {
@@ -421,6 +446,11 @@ def _resolve_entrypoints(
     installed_dependencies: tuple[InstalledTexDependency, ...],
     resolver: TexPathResolver,
 ) -> tuple[dict[str, Path], list[Diagnostic]]:
+    """Resolve each declared entry point, and check that its own package provides it.
+
+    Returns the files by ``DEPENDENCY:ENTRYPOINT`` name, and one diagnostic per entry point that is
+    absent, lies outside the tree, or belongs to another package.
+    """
     root = texmf_root.resolve(strict=True)
     owned_paths = {
         dependency.name: {file.path for file in dependency.files}

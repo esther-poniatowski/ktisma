@@ -1,3 +1,5 @@
+"""Compilation of a source through latexmk, once or in watch mode."""
+
 from __future__ import annotations
 
 import os
@@ -184,6 +186,11 @@ class LatexmkWatchSession:
             )
 
     def poll(self, timeout_seconds: float = 0.5) -> Optional[WatchUpdate]:
+        """Return the next event of the session, or ``None`` when the delay elapses without one.
+
+        An event is a newer PDF, the end of the process, or the failure to start it. The failure and
+        the end are each reported once.
+        """
         if self._startup_error is not None:
             result = self._startup_error
             self._startup_error = None
@@ -226,6 +233,11 @@ class LatexmkWatchSession:
             time.sleep(0.1)
 
     def terminate(self) -> BackendResult:
+        """Stop the process if it still runs, and return its final state.
+
+        The process receives a termination signal, then is killed when it has not stopped after
+        10 seconds.
+        """
         if self._startup_error is not None:
             result = self._startup_error
             self._startup_error = None
@@ -251,6 +263,7 @@ class LatexmkWatchSession:
         )
 
     def _pdf_mtime(self) -> Optional[float]:
+        """Return the modification time of the PDF, or ``None`` while no PDF exists."""
         if not self._pdf_path.is_file():
             return None
         return self._pdf_path.stat().st_mtime

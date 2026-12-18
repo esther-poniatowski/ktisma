@@ -1,3 +1,5 @@
+"""Location of the files of one build, below the folder of its source."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,6 +12,8 @@ from .context import SourceContext, VariantSpec
 
 @dataclass(frozen=True)
 class BuildDirPlan:
+    """Paths of one build directory: the compiled PDF, the lock and the metadata."""
+
     build_dir: Path
     expected_pdf: Path
     lock_file: Path
@@ -18,6 +22,7 @@ class BuildDirPlan:
     variant: Optional[VariantSpec] = None
 
     def to_dict(self) -> dict[str, object]:
+        """Return the JSON form of the plan, with the name of the variant when there is one."""
         result: dict[str, object] = {
             "build_dir": str(self.build_dir),
             "expected_pdf": str(self.expected_pdf),

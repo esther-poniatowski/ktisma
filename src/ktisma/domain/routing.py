@@ -1,3 +1,5 @@
+"""Selection of the destination of a compiled PDF."""
+
 from __future__ import annotations
 
 import fnmatch
@@ -13,6 +15,11 @@ from .diagnostics import Diagnostic, DiagnosticLevel
 
 @dataclass(frozen=True)
 class RouteDecision:
+    """Destination of a PDF, with the rule that selected it.
+
+    ``fallback`` states that no rule applied, so that the PDF is placed beside its source.
+    """
+
     destination: Path
     matched_rule: Optional[str] = None
     fallback: bool = False
@@ -456,6 +463,7 @@ def _apply_suffix_convention(
 
 
 def _is_within_workspace(ctx: SourceContext) -> bool:
+    """Return whether the source lies below the workspace root."""
     try:
         ctx.source_file.relative_to(ctx.workspace_root)
         return True

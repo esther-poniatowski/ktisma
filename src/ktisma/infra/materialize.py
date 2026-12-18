@@ -1,3 +1,5 @@
+"""Copy of a compiled PDF to its final destination."""
+
 from __future__ import annotations
 
 import shutil

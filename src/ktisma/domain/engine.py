@@ -1,3 +1,5 @@
+"""Selection of the LaTeX engine from the content of a source."""
+
 from __future__ import annotations
 
 import re
@@ -11,6 +13,11 @@ from .diagnostics import Diagnostic, DiagnosticLevel
 
 @dataclass(frozen=True)
 class EngineDecision:
+    """Engine selected for a source, with the reasons of the selection.
+
+    ``ambiguous`` states that the markers of the source fit several engines.
+    """
+
     engine: str
     evidence: list[str] = field(default_factory=list)
     ambiguous: bool = False
@@ -27,6 +34,12 @@ class EngineDecision:
 
 @dataclass(frozen=True)
 class EngineRule:
+    """Markers that a caller adds to the detection of one engine.
+
+    Each marker pairs a regular expression, searched in the preamble, with the description reported
+    as evidence.
+    """
+
     engine: str
     markers: list[tuple[str, str]]
 

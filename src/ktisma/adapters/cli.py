@@ -1,3 +1,9 @@
+"""Command line of Ktisma: parses the arguments, calls the use-cases and prints their results.
+
+Results are written to the standard output, and diagnostics to the standard error. With
+``--format json``, the diagnostics belong to the JSON document instead.
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -90,6 +96,7 @@ def _json_mode(args: argparse.Namespace) -> bool:
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    """Build the parser, whose subcommands each name the function that runs them."""
     parser = argparse.ArgumentParser(
         prog="ktisma",
         description="Portable LaTeX build toolkit.",
@@ -231,6 +238,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
+    """Build one source, and print the path of its PDF."""
     request = BuildRequest(
         watch=args.watch,
         dry_run=args.dry_run,
@@ -265,6 +273,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
 
 
 def _cmd_inspect_engine(args: argparse.Namespace) -> int:
+    """Print the engine selected for a source, with the evidence of the selection."""
     request = BuildRequest(engine_override=args.engine, json_output=_json_mode(args))
 
     decision = bootstrap.inspect_engine_cmd(
@@ -291,6 +300,7 @@ def _cmd_inspect_engine(args: argparse.Namespace) -> int:
 
 
 def _cmd_inspect_route(args: argparse.Namespace) -> int:
+    """Print the destination of a source, with the rule that selected it."""
     request = BuildRequest(
         output_path_override=(args.output.expanduser().resolve() if args.output else None),
         output_dir_override=(args.output_dir.expanduser().resolve() if args.output_dir else None),
@@ -318,6 +328,7 @@ def _cmd_inspect_route(args: argparse.Namespace) -> int:
 
 
 def _cmd_clean(args: argparse.Namespace) -> int:
+    """Remove the build directories of the target, and print each one."""
     result = bootstrap.clean(
         target=args.target,
         workspace_root=args.workspace_root,
@@ -334,6 +345,7 @@ def _cmd_clean(args: argparse.Namespace) -> int:
 
 
 def _cmd_check_log(args: argparse.Namespace) -> int:
+    """Print the findings of each log, then whether the zero baseline holds."""
     channels = tuple(
         channel
         for group in args.channel
@@ -370,6 +382,7 @@ def _cmd_check_log(args: argparse.Namespace) -> int:
 
 
 def _cmd_doctor(args: argparse.Namespace) -> int:
+    """Print the state of each prerequisite."""
     result = bootstrap.doctor(workspace_root=args.workspace_root, config=args.config)
 
     if _json_mode(args):
@@ -398,6 +411,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
 
 
 def _cmd_batch(args: argparse.Namespace) -> int:
+    """Build the entrypoints of a directory tree."""
     request = BuildRequest(
         watch=args.watch,
         engine_override=args.engine,
@@ -429,11 +443,13 @@ def _cmd_batch(args: argparse.Namespace) -> int:
 
 
 def _cmd_init(args: argparse.Namespace) -> int:
+    """Create the wrapper script of the workspace, and print the editor configuration."""
     workspace_root = resolve_workspace_root(cli_workspace_root=args.workspace_root)
     return execute_init(workspace_root, force=args.force)
 
 
 def _cmd_variants(args: argparse.Namespace) -> int:
+    """Build the variants of a source."""
     request = BuildRequest(
         engine_override=args.engine,
         include_default=args.include_default,
@@ -486,6 +502,7 @@ def _cmd_tex_inspect(args: argparse.Namespace) -> int:
 
 
 def _cmd_tex_resolve(args: argparse.Namespace) -> int:
+    """Print the path of one entry point of the selected snapshot."""
     result = bootstrap.tex_resolve(args.reference, args.workspace_root, args.config)
     _print_diagnostics(result.diagnostics, _json_mode(args))
     if _json_mode(args):
@@ -504,6 +521,7 @@ def _cmd_tex_resolve(args: argparse.Namespace) -> int:
 
 
 def _render_tex_result(result: TexDependencyResult, use_json: bool) -> int:
+    """Print the state of the TeX dependencies, and return the exit code of the command."""
     _print_diagnostics(result.diagnostics, use_json)
     data = {
         "exit_code": int(result.exit_code),
@@ -565,6 +583,7 @@ def _build_result_to_dict(result: BuildResult, source_file: Path) -> dict[str, o
 
 
 def _backend_result_to_dict(result: Optional[BackendResult]) -> Optional[dict[str, object]]:
+    """Return the JSON form of a backend result, or ``None`` when no compilation ran."""
     if result is None:
         return None
     return {
@@ -578,6 +597,7 @@ def _backend_result_to_dict(result: Optional[BackendResult]) -> Optional[dict[st
 
 
 def _print_backend_streams(result: BackendResult) -> None:
+    """Print the two streams of the backend on the standard error, after a failed build."""
     if result.stderr:
         print(
             result.stderr,

@@ -1,3 +1,5 @@
+"""Creation of the files that integrate Ktisma into a workspace."""
+
 from __future__ import annotations
 
 import json

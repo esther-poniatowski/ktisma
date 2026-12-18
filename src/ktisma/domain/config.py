@@ -1,3 +1,11 @@
+"""Configuration of Ktisma: its keys, their validation, and the merge of its layers.
+
+A configuration is a stack of layers: the built-in defaults, the file of the workspace root,
+the file of each folder down to the source, and the options of the command line.
+`merge_config_layers` merges the layers, `validate_config` reports every invalid key or value, and
+`resolve_config` converts the validated table into typed values.
+"""
+
 from __future__ import annotations
 
 import copy
@@ -16,6 +24,12 @@ DEFAULT_STATE_DIR = ".ktisma"
 
 
 class CleanupPolicy(Enum):
+    """Condition under which a build directory is removed after a build.
+
+    ``on_success`` requires the compilation to succeed, and ``on_output_success`` also requires the
+    PDF to reach its destination. No policy removes the directory of a failed compilation.
+    """
+
     NEVER = "never"
     ON_SUCCESS = "on_success"
     ON_OUTPUT_SUCCESS = "on_output_success"
@@ -24,6 +38,8 @@ class CleanupPolicy(Enum):
 
 @dataclass(frozen=True)
 class ConfigLayer:
+    """One source of configuration values, before the merge."""
+
     data: dict[str, Any]
     source: Optional[Path]  # Declaring config file path; None for built-in defaults and CLI
     label: str  # human-readable provenance description
@@ -35,6 +51,8 @@ class ConfigLayer:
 
 @dataclass(frozen=True)
 class BuildConfig:
+    """Values of the table ``[build]``: the build directory, its cleanup, and SyncTeX."""
+
     out_dir_name: str
     cleanup: CleanupPolicy
     synctex: bool
@@ -42,6 +60,12 @@ class BuildConfig:
 
 @dataclass(frozen=True)
 class EngineConfig:
+    """Values of the table ``[engines]``.
+
+    ``default`` applies without a marker in the preamble, and ``modern_default`` when the markers
+    fit both XeLaTeX and LuaLaTeX. ``strict_detection`` turns the latter case into an error.
+    """
+
     default: str
     modern_default: str
     strict_detection: bool
@@ -49,6 +73,8 @@ class EngineConfig:
 
 @dataclass(frozen=True)
 class RoutingConfig:
+    """Values of the table ``[routing]``, which derive a destination from the place of a source."""
+
     source_suffix: str
     output_suffix: str
     preserve_relative: bool
@@ -63,6 +89,12 @@ class RoutingConfig:
 
 @dataclass(frozen=True)
 class VariantConfig:
+    """One entry of the table ``[variants]``.
+
+    ``payload`` is the TeX code executed before the source. A field left at ``None`` leaves the
+    choice to the source and to the tables ``[engines]`` and ``[routing]``.
+    """
+
     payload: str = ""
     engine: Optional[str] = None
     output: Optional[str] = None
@@ -81,6 +113,12 @@ class VariantConfig:
 
 @dataclass(frozen=True)
 class TexDependency:
+    """One TeX package that the workspace requires, pinned at a Git commit.
+
+    ``builder`` names the installer of the package, and ``provides`` lists the TeX files that the
+    package must supply.
+    """
+
     name: str
     repository: str
     commit: str
@@ -95,6 +133,12 @@ class TexConfig:
 
 @dataclass(frozen=True)
 class ResolvedConfig:
+    """Configuration that applies to one source, after the merge and the validation.
+
+    ``routes`` maps the pattern of a source to its destination, and ``provenance`` names the merged
+    layers from the lowest precedence to the highest.
+    """
+
     schema_version: int
     build: BuildConfig
     engines: EngineConfig
@@ -236,6 +280,11 @@ def _schema_error(code: str, message: str) -> Diagnostic:
 
 
 def validate_config(data: dict[str, Any], schema_version: int = 1) -> list[Diagnostic]:
+    """Return one diagnostic per invalid key or value of a merged configuration.
+
+    An empty list means that `resolve_config` accepts the table. An unsupported schema version ends
+    the validation, since the known keys depend on it.
+    """
     diagnostics: list[Diagnostic] = []
 
     if schema_version not in SCHEMA_TOP_LEVEL_KEYS:
@@ -580,6 +629,7 @@ def _validate_keys(
     diagnostics: list[Diagnostic],
     schema_version: int = 1,
 ) -> None:
+    """Report each key of a table that the schema does not define."""
     allowed = (
         SCHEMA_TOP_LEVEL_KEYS.get(schema_version)
         if section == ""
@@ -631,6 +681,7 @@ def _validate_state_dir(value: Any, diagnostics: list[Diagnostic]) -> None:
 
 
 def _validate_tex_config(tex: Any, diagnostics: list[Diagnostic]) -> None:
+    """Report the invalid entries of the table ``[tex]``, defined by version 2 of the schema."""
     if not isinstance(tex, dict):
         diagnostics.append(
             Diagnostic(
@@ -816,6 +867,7 @@ def _tex_type_mismatch(
     value: Any,
     diagnostics: list[Diagnostic],
 ) -> None:
+    """Report a field of a TeX dependency whose value has the wrong type."""
     diagnostics.append(
         Diagnostic(
             level=DiagnosticLevel.ERROR,
@@ -831,6 +883,7 @@ def _validate_variant_definition(
     definition: dict[str, Any],
     diagnostics: list[Diagnostic],
 ) -> None:
+    """Report the invalid fields of a variant declared as a table."""
     allowed = {"payload", "engine", "output", "filename_suffix"}
     for key in definition:
         if key not in allowed:
@@ -922,6 +975,7 @@ def _validate_filename_suffix_template(
     template: str,
     diagnostics: list[Diagnostic],
 ) -> None:
+    """Report a filename suffix that cannot be formatted with a stem and a variant."""
     try:
         template.format(stem="example", variant="alt")
     except KeyError as exc:
@@ -1120,6 +1174,7 @@ def default_config() -> ResolvedConfig:
 
 
 def _resolve_variant_config(name: str, definition: Any) -> VariantConfig:
+    """Return a variant from its definition, where a text alone is the payload."""
     if isinstance(definition, str):
         return VariantConfig(payload=definition)
     if isinstance(definition, dict):

@@ -1,3 +1,9 @@
+"""Interfaces that the use-cases require, and the values that cross them.
+
+The infrastructure implements the protocols, and the composition root supplies the
+implementations, so that no use-case depends on a file system, a process or latexmk.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -10,6 +16,8 @@ from ..domain.diagnostics import Diagnostic
 
 
 class ConfigLoader(Protocol):
+    """Access to the configuration files that apply to a source."""
+
     def load_layers(self, workspace_root: Path, source_dir: Path) -> list[ConfigLayer]:
         """Load config layers from workspace root to source directory.
 
@@ -19,11 +27,15 @@ class ConfigLoader(Protocol):
 
 
 class SourceReader(Protocol):
+    """Access to the content of a source that the decisions depend on."""
+
     def read_source(self, source_file: Path) -> SourceInputs:
         """Read a source file and extract preamble text and magic comments."""
 
 
 class LockManager(Protocol):
+    """Exclusive access to a build directory, between processes."""
+
     def acquire(
         self,
         lock_file: Path,
@@ -41,6 +53,12 @@ class LockManager(Protocol):
 
 @dataclass(frozen=True)
 class BackendResult:
+    """Outcome of one run of the compilation backend.
+
+    ``exit_code`` is -1 when the backend did not start or exceeded its time limit. ``pdf_path`` is
+    ``None`` when no PDF was found.
+    """
+
     success: bool
     exit_code: int
     stdout: str = ""
@@ -51,11 +69,15 @@ class BackendResult:
 
 @dataclass(frozen=True)
 class WatchUpdate:
+    """Event of a watch session: one compilation, or the end of the process when ``finished``."""
+
     result: BackendResult
     finished: bool = False
 
 
 class WatchSession(Protocol):
+    """Compilation that runs until it is stopped, and reports each new PDF."""
+
     def poll(self, timeout_seconds: float = 0.5) -> Optional[WatchUpdate]:
         """Wait briefly for a rebuild update or final process completion."""
 
@@ -64,6 +86,8 @@ class WatchSession(Protocol):
 
 
 class BackendRunner(Protocol):
+    """Program that compiles a source, once or continuously."""
+
     def compile(
         self,
         source_file: Path,
@@ -96,11 +120,15 @@ class TexRuntimeCheck:
 
 
 class TexRuntimeVerifier(Protocol):
+    """Check of the managed TeX tree before a build uses it."""
+
     def verify(self, workspace_root: Path) -> TexRuntimeCheck:
         """Validate the selected snapshot without fetching or installing packages."""
 
 
 class Materializer(Protocol):
+    """Transfer of a compiled PDF from the build directory to its destination."""
+
     def materialize(self, source: Path, destination: Path) -> None:
         """Copy or move a build artifact to its final destination.
 
@@ -109,6 +137,8 @@ class Materializer(Protocol):
 
 
 class WorkspaceOps(Protocol):
+    """File operations that the use-cases require."""
+
     def ensure_directory(self, path: Path) -> None:
         """Create a directory and any missing parents."""
 
@@ -139,6 +169,8 @@ class WorkspaceOps(Protocol):
 
 @dataclass(frozen=True)
 class PrerequisiteCheck:
+    """Availability of one program or capability, with its version when known."""
+
     name: str
     available: bool
     version: Optional[str] = None
@@ -146,6 +178,8 @@ class PrerequisiteCheck:
 
 
 class PrerequisiteProbe(Protocol):
+    """Detection of the programs and capabilities that a build requires."""
+
     def check_latexmk(self) -> PrerequisiteCheck:
         """Check if latexmk is available on PATH."""
 
@@ -160,6 +194,8 @@ class PrerequisiteProbe(Protocol):
 
 
 class PostProcessor(Protocol):
+    """Step that the caller adds between the copy of the PDF and the cleanup."""
+
     def process(
         self,
         materialized_pdf: Path,
