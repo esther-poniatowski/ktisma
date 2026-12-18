@@ -339,6 +339,11 @@ terminal. Success messages and file paths go to stdout.
 stderr separately — they are included in the JSON output. Human formatting is never mixed into
 JSON output.
 
+When an error stops a command before its result, such as an unknown variant, the JSON document holds
+only `exit_code` and `diagnostics`. An error that carries no diagnostic of its own gets one whose
+code names the exit status: `config-error`, `prerequisite-failure`, `lock-contention` or
+`internal-error`.
+
 ## Diagnostics
 
 All commands may emit structured diagnostics at three levels:

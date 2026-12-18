@@ -44,11 +44,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     except SystemExit as exc:
         return exc.code if isinstance(exc.code, int) else ExitCode.INTERNAL_ERROR
     except KtismaError as exc:
-        _print_diagnostics(exc.diagnostics, _json_mode(args))
+        _print_failure(exc, exc.exit_code, exc.diagnostics, _json_mode(args))
         return exc.exit_code
     # The last boundary of the program: an unforeseen error gives a message and an exit code.
     except Exception as exc:  # pylint: disable=broad-exception-caught
-        print(f"error: {exc}", file=sys.stderr)
+        _print_failure(exc, ExitCode.INTERNAL_ERROR, [], _json_mode(args))
         return ExitCode.INTERNAL_ERROR
 
 
@@ -562,6 +562,31 @@ def _print_diagnostics(diagnostics: list[Diagnostic], use_json: bool) -> None:
     output = format_diagnostics(diagnostics, use_color=sys.stderr.isatty())
     if output:
         print(output, file=sys.stderr)
+
+
+def _print_failure(
+    error: Exception, exit_code: ExitCode, diagnostics: list[Diagnostic], use_json: bool
+) -> None:
+    """Print the diagnostics of an error that stopped the command before its result.
+
+    When no diagnostic has the level ``error``, one is added from the message of the error, so that
+    a command never fails without stating why. In JSON mode, the document holds the exit code and
+    the diagnostics.
+    """
+    if not any(d.level == DiagnosticLevel.ERROR for d in diagnostics):
+        stated = Diagnostic(
+            level=DiagnosticLevel.ERROR,
+            component="cli",
+            code=exit_code.name.lower().replace("_", "-"),
+            message=str(error) or type(error).__name__,
+        )
+        diagnostics = [*diagnostics, stated]
+    if use_json:
+        _print_json(
+            {"exit_code": int(exit_code), "diagnostics": [d.to_dict() for d in diagnostics]}
+        )
+    else:
+        _print_diagnostics(diagnostics, False)
 
 
 def _print_json(data: Mapping[str, object]) -> None:

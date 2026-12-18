@@ -121,6 +121,10 @@ below loses its former name in this release, without an alias, a fallback or a w
   `COMPILATION_FAILURE`.
 - `ktisma doctor` requires Python 3.12, the lowest version that the package supports. It accepted
   Python 3.9, with which Ktisma does not run.
+- An error that stops a command before its result always prints its message. An unknown variant, an
+  invalid variant name and an unreadable `ktisma.toml` stopped the command with exit code `2` and no
+  message. With `--format json`, every such error now prints a document that holds `exit_code` and
+  `diagnostics`; it printed none.
 - The Python function `generate_latexmkrc` loses its parameter `workspace_root`, which had no effect
   on the result. `write_latexmkrc` is unchanged.
 

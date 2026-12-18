@@ -633,6 +633,91 @@ def test_retired_schema_key_exits_with_status_two(
 
 
 # ---------------------------------------------------------------------------
+# Errors that stop a command before its result
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(name="source")
+def fixture_source(tmp_path: Path) -> Path:
+    source = tmp_path / "a.tex"
+    source.write_text(
+        "\\documentclass{article}\n\\begin{document}\nA\n\\end{document}\n", encoding="utf-8"
+    )
+    return source
+
+
+def test_error_without_diagnostic_prints_its_message(
+    source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    status = main(
+        ["build", str(source), "--root", str(source.parent), "--variant", "absent", "--dry-run"]
+    )
+
+    captured = capsys.readouterr()
+    assert status == ExitCode.CONFIG_ERROR
+    assert captured.out == ""
+    assert captured.err.startswith("error: [config-error] Unknown variant 'absent'")
+
+
+def test_error_without_diagnostic_prints_a_json_document(
+    source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    command = ["build", str(source), "--root", str(source.parent), "--variant", "absent"]
+    status = main([*command, "--dry-run", "--format", "json"])
+
+    captured = capsys.readouterr()
+    document = json.loads(captured.out)
+    assert status == document["exit_code"] == ExitCode.CONFIG_ERROR
+    assert [d["code"] for d in document["diagnostics"]] == ["config-error"]
+    assert "Unknown variant 'absent'" in document["diagnostics"][0]["message"]
+    assert captured.err == ""
+
+
+def test_unreadable_configuration_prints_its_message(
+    source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (source.parent / "ktisma.toml").write_text("_schema = \n", encoding="utf-8")
+
+    status = main(["inspect", "engine", str(source), "--root", str(source.parent)])
+
+    assert status == ExitCode.CONFIG_ERROR
+    assert "Failed to load configuration from" in capsys.readouterr().err
+
+
+def test_error_with_diagnostics_prints_them_alone(
+    source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (source.parent / "ktisma.toml").write_text("schema_version = 2\n", encoding="utf-8")
+
+    status = main(
+        ["inspect", "engine", str(source), "--root", str(source.parent), "--format", "json"]
+    )
+
+    document = json.loads(capsys.readouterr().out)
+    assert status == ExitCode.CONFIG_ERROR
+    assert document["diagnostics"]
+    assert "config-error" not in [d["code"] for d in document["diagnostics"]]
+
+
+@pytest.mark.parametrize(
+    "error, message", [(OSError("disk full"), "disk full"), (KeyError(), "KeyError")]
+)
+@patch("ktisma.adapters.bootstrap.build")
+def test_unforeseen_error_prints_a_json_document(
+    mock_build: MagicMock, error: Exception, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mock_build.side_effect = error
+
+    status = main(["build", "a.tex", "--format", "json"])
+
+    document = json.loads(capsys.readouterr().out)
+    assert status == ExitCode.INTERNAL_ERROR
+    assert [(d["code"], d["message"]) for d in document["diagnostics"]] == [
+        ("internal-error", message)
+    ]
+
+
+# ---------------------------------------------------------------------------
 # --config: the configuration file of the workspace root, located with Hodegos
 # ---------------------------------------------------------------------------
 
