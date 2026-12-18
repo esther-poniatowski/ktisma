@@ -21,7 +21,7 @@ $out_dir = '.ktisma_build/%STEM%';
 """
 
 
-def generate_latexmkrc(workspace_root: Path, stem: str = "main") -> str:
+def generate_latexmkrc(stem: str = "main") -> str:
     """Generate a transitional .latexmkrc shim content."""
     return LATEXMKRC_TEMPLATE.replace("%STEM%", stem)
 
@@ -31,7 +31,7 @@ def write_latexmkrc(workspace_root: Path, stem: str = "main") -> Path:
 
     Returns the path of the written file.
     """
-    content = generate_latexmkrc(workspace_root, stem)
+    content = generate_latexmkrc(stem)
     target = workspace_root / ".latexmkrc"
     target.write_text(content, encoding="utf-8")
     return target

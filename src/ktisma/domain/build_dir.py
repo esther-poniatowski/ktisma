@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
@@ -17,8 +17,8 @@ class BuildDirPlan:
     source_stem: str
     variant: Optional[VariantSpec] = None
 
-    def to_dict(self) -> dict:
-        result: dict = {
+    def to_dict(self) -> dict[str, object]:
+        result: dict[str, object] = {
             "build_dir": str(self.build_dir),
             "expected_pdf": str(self.expected_pdf),
             "lock_file": str(self.lock_file),

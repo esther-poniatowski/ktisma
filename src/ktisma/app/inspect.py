@@ -4,7 +4,7 @@ from typing import Optional
 
 from ..domain.context import BuildRequest, SourceContext
 from ..domain.engine import EngineDecision, EngineRule, detect_engine
-from ..domain.routing import RouteDecision, RouteResolver, resolve_route
+from ..domain.routing import RouteDecision, RouteResolver, resolve_requested_route
 from .configuration import load_resolved_config
 from .protocols import ConfigLoader, SourceReader
 
@@ -43,11 +43,6 @@ def inspect_route(
     config, _ = load_resolved_config(ctx.workspace_root, ctx.source_dir, config_loader)
     source_inputs = source_reader.read_source(ctx.source_file)
 
-    return resolve_route(
-        ctx,
-        source_inputs,
-        config,
-        output_path_override=request.output_path_override,
-        output_dir_override=request.output_dir_override,
-        extra_resolvers=route_resolvers,
+    return resolve_requested_route(
+        ctx, source_inputs, config, request, extra_resolvers=route_resolvers
     )

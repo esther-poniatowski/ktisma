@@ -78,6 +78,7 @@ def test_l3build_builder_uses_the_ordinary_runtime_target(tmp_path: Path) -> Non
         text=True,
         encoding="utf-8",
         errors="replace",
+        check=False,
     )
 
 

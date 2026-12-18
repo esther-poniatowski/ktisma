@@ -16,13 +16,11 @@ class ConfigLoader(Protocol):
         Returns layers ordered from lowest to highest precedence
         (workspace config first, nearest overlays last).
         """
-        ...
 
 
 class SourceReader(Protocol):
     def read_source(self, source_file: Path) -> SourceInputs:
         """Read a source file and extract preamble text and magic comments."""
-        ...
 
 
 class LockManager(Protocol):
@@ -36,11 +34,9 @@ class LockManager(Protocol):
 
         Raises LockContention if the lock cannot be acquired.
         """
-        ...
 
     def release(self, lock_file: Path) -> None:
         """Release a previously acquired build lock."""
-        ...
 
 
 @dataclass(frozen=True)
@@ -62,11 +58,9 @@ class WatchUpdate:
 class WatchSession(Protocol):
     def poll(self, timeout_seconds: float = 0.5) -> Optional[WatchUpdate]:
         """Wait briefly for a rebuild update or final process completion."""
-        ...
 
     def terminate(self) -> BackendResult:
         """Terminate the active watch process and return its final status."""
-        ...
 
 
 class BackendRunner(Protocol):
@@ -80,7 +74,6 @@ class BackendRunner(Protocol):
         environment: Optional[Mapping[str, str]] = None,
     ) -> BackendResult:
         """Run the compilation backend and return structured results."""
-        ...
 
     def start_watch(
         self,
@@ -92,7 +85,6 @@ class BackendRunner(Protocol):
         environment: Optional[Mapping[str, str]] = None,
     ) -> WatchSession:
         """Launch the backend in continuous watch mode."""
-        ...
 
 
 @dataclass(frozen=True)
@@ -106,7 +98,6 @@ class TexRuntimeCheck:
 class TexRuntimeVerifier(Protocol):
     def verify(self, workspace_root: Path) -> TexRuntimeCheck:
         """Validate the selected snapshot without fetching or installing packages."""
-        ...
 
 
 class Materializer(Protocol):
@@ -115,45 +106,35 @@ class Materializer(Protocol):
 
         Creates parent directories as needed.
         """
-        ...
 
 
 class WorkspaceOps(Protocol):
     def ensure_directory(self, path: Path) -> None:
         """Create a directory and any missing parents."""
-        ...
 
     def path_exists(self, path: Path) -> bool:
         """Return whether a path exists."""
-        ...
 
     def is_directory(self, path: Path) -> bool:
         """Return whether a path is a directory."""
-        ...
 
     def list_directory(self, path: Path) -> list[Path]:
         """List a directory's entries."""
-        ...
 
     def read_text(self, path: Path) -> str:
         """Read UTF-8 text from a file."""
-        ...
 
     def read_bytes(self, path: Path) -> bytes:
         """Read the raw content of a file."""
-        ...
 
     def write_text(self, path: Path, content: str) -> None:
         """Write UTF-8 text to a file, creating parents as needed."""
-        ...
 
     def remove_tree(self, path: Path) -> None:
         """Recursively remove a directory tree."""
-        ...
 
     def glob_files(self, path: Path, pattern: str) -> list[Path]:
         """Return sorted files matching a glob pattern in a directory."""
-        ...
 
 
 @dataclass(frozen=True)
@@ -167,19 +148,15 @@ class PrerequisiteCheck:
 class PrerequisiteProbe(Protocol):
     def check_latexmk(self) -> PrerequisiteCheck:
         """Check if latexmk is available on PATH."""
-        ...
 
     def check_engine(self, engine: str) -> PrerequisiteCheck:
         """Check if a specific LaTeX engine is available."""
-        ...
 
     def check_python_version(self) -> PrerequisiteCheck:
         """Check if the Python version meets minimum requirements."""
-        ...
 
     def check_toml_support(self) -> PrerequisiteCheck:
         """Check if TOML parsing is available."""
-        ...
 
 
 class PostProcessor(Protocol):
@@ -190,7 +167,6 @@ class PostProcessor(Protocol):
         variant: Optional[VariantSpec] = None,
     ) -> list[Diagnostic]:
         """Run post-materialization steps before cleanup."""
-        ...
 
 
 @dataclass(frozen=True)

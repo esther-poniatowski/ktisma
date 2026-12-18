@@ -19,36 +19,36 @@ class TestGenerateLatexmkrc:
     """Test shim content generation."""
 
     def test_returns_string(self, tmp_path):
-        content = generate_latexmkrc(workspace_root=tmp_path)
+        content = generate_latexmkrc()
         assert isinstance(content, str)
 
     def test_contains_pdf_mode(self, tmp_path):
-        content = generate_latexmkrc(workspace_root=tmp_path)
+        content = generate_latexmkrc()
         assert "$pdf_mode = 1;" in content
 
     def test_contains_ktisma_header(self, tmp_path):
-        content = generate_latexmkrc(workspace_root=tmp_path)
+        content = generate_latexmkrc()
         assert "ktisma" in content.lower()
 
     def test_default_stem_is_main(self, tmp_path):
-        content = generate_latexmkrc(workspace_root=tmp_path)
+        content = generate_latexmkrc()
         assert ".ktisma_build/main" in content
 
     def test_custom_stem(self, tmp_path):
-        content = generate_latexmkrc(workspace_root=tmp_path, stem="thesis")
+        content = generate_latexmkrc(stem="thesis")
         assert ".ktisma_build/thesis" in content
 
     def test_stem_replacement_in_out_dir(self, tmp_path):
-        content = generate_latexmkrc(workspace_root=tmp_path, stem="report")
+        content = generate_latexmkrc(stem="report")
         assert "%STEM%" not in content
         assert "report" in content
 
     def test_mentions_transitional(self, tmp_path):
-        content = generate_latexmkrc(workspace_root=tmp_path)
+        content = generate_latexmkrc()
         assert "transitional" in content.lower()
 
     def test_content_matches_template_with_default_stem(self, tmp_path):
-        content = generate_latexmkrc(workspace_root=tmp_path)
+        content = generate_latexmkrc()
         expected = LATEXMKRC_TEMPLATE.replace("%STEM%", "main")
         assert content == expected
 
@@ -73,7 +73,7 @@ class TestWriteLatexmkrc:
     def test_written_content_matches_generated(self, tmp_path):
         result_path = write_latexmkrc(workspace_root=tmp_path, stem="article")
         written = result_path.read_text(encoding="utf-8")
-        expected = generate_latexmkrc(workspace_root=tmp_path, stem="article")
+        expected = generate_latexmkrc(stem="article")
         assert written == expected
 
     def test_returns_path_object(self, tmp_path):

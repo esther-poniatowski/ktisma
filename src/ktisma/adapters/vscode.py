@@ -9,7 +9,7 @@ def generate_latex_workshop_config(
     *,
     use_wrapper_script: bool = False,
     extra_settings: Optional[dict[str, object]] = None,
-) -> dict:
+) -> dict[str, object]:
     """Generate LaTeX Workshop configuration for VS Code.
 
     Returns a dict suitable for merging into .vscode/settings.json.

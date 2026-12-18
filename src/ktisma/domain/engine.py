@@ -16,7 +16,7 @@ class EngineDecision:
     ambiguous: bool = False
     diagnostics: list[Diagnostic] = field(default_factory=list)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, object]:
         return {
             "engine": self.engine,
             "evidence": self.evidence,
@@ -109,7 +109,10 @@ def detect_engine(
                     level=DiagnosticLevel.WARNING,
                     component="engine",
                     code="conflicting-engine-markers",
-                    message="Found markers for both XeLaTeX and LuaLaTeX; falling back to config default.",
+                    message=(
+                        "Found markers for both XeLaTeX and LuaLaTeX; "
+                        "falling back to config default."
+                    ),
                     evidence=combined_evidence,
                 )
             ],
@@ -133,8 +136,8 @@ def detect_engine(
                         component="engine",
                         code="ambiguous-engine-strict",
                         message=(
-                            "Ambiguous modern-engine markers found and strict_detection is enabled. "
-                            "Pin the engine via magic comment or config."
+                            "Ambiguous modern-engine markers found and strict_detection is "
+                            "enabled. Pin the engine via magic comment or config."
                         ),
                         evidence=ambiguous_evidence,
                     )

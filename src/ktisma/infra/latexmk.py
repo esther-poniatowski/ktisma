@@ -34,6 +34,7 @@ class LatexmkRunner:
                 cwd=str(source_file.parent),
                 env=_merged_environment(environment),
                 timeout=600,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             return BackendResult(
@@ -157,7 +158,8 @@ class LatexmkWatchSession:
         self._process: Optional[subprocess.Popen[str]]
 
         try:
-            self._process = subprocess.Popen(
+            # The session owns the process until `terminate`, beyond the scope of a `with` block.
+            self._process = subprocess.Popen(  # pylint: disable=consider-using-with
                 args,
                 cwd=str(source_file.parent),
                 stdout=None,

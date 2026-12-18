@@ -44,7 +44,7 @@ class FileLockManager:
             finally:
                 os.close(fd)
         except FileExistsError:
-            self._handle_existing_lock(lock_file, source_path, mode, lock_data)
+            self._handle_existing_lock(lock_file, lock_data)
 
     def release(self, lock_file: Path) -> None:
         """Release a previously acquired build lock."""
@@ -56,26 +56,26 @@ class FileLockManager:
     def _handle_existing_lock(
         self,
         lock_file: Path,
-        source_path: Path,
-        mode: str,
-        new_lock_data: dict,
+        new_lock_data: dict[str, object],
     ) -> None:
         """Handle an existing lock file: attempt stale recovery or raise contention."""
         try:
             content = lock_file.read_text()
-        except Exception:
+        except (OSError, UnicodeDecodeError) as exc:
             raise LockContention(
                 f"Lock file exists at {lock_file} but cannot be read. "
                 f"Remove it manually if the owning process is no longer running."
-            )
+            ) from exc
 
         if not content.strip():
             # Empty lock file — likely a crash between create and write.
             # Treat as stale and recover.
             try:
                 lock_file.unlink()
-            except OSError:
-                raise LockContention(f"Empty lock file at {lock_file} but could not remove it.")
+            except OSError as exc:
+                raise LockContention(
+                    f"Empty lock file at {lock_file} but could not remove it."
+                ) from exc
             try:
                 fd = os.open(str(lock_file), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 try:
@@ -83,18 +83,18 @@ class FileLockManager:
                 finally:
                     os.close(fd)
                 return
-            except FileExistsError:
+            except FileExistsError as exc:
                 raise LockContention(
                     f"Lock file appeared again at {lock_file} during empty-lock recovery."
-                )
+                ) from exc
 
         try:
             existing = json.loads(content)
-        except Exception:
+        except json.JSONDecodeError as exc:
             raise LockContention(
                 f"Lock file exists at {lock_file} but contains invalid data. "
                 f"Remove it manually if the owning process is no longer running."
-            )
+            ) from exc
 
         existing_hostname = existing.get("hostname", "")
         existing_pid = existing.get("pid", -1)
@@ -104,8 +104,10 @@ class FileLockManager:
         if existing_hostname == current_hostname and not _pid_exists(existing_pid):
             try:
                 lock_file.unlink()
-            except OSError:
-                raise LockContention(f"Stale lock detected at {lock_file} but could not remove it.")
+            except OSError as exc:
+                raise LockContention(
+                    f"Stale lock detected at {lock_file} but could not remove it."
+                ) from exc
 
             # Retry acquisition
             try:
@@ -115,10 +117,10 @@ class FileLockManager:
                 finally:
                     os.close(fd)
                 return
-            except FileExistsError:
+            except FileExistsError as exc:
                 raise LockContention(
                     f"Lock file appeared again at {lock_file} during stale recovery."
-                )
+                ) from exc
 
         # Different host or PID still alive: genuine contention
         owner_desc = f"PID {existing_pid} on {existing_hostname}"

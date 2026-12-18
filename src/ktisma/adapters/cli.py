@@ -4,14 +4,20 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Mapping, Optional
 
 from .. import __version__
+from ..app.build import BuildResult
+from ..app.protocols import BackendResult
+from ..app.tex_dependencies import TexDependencyResult
 from ..domain.context import BuildRequest
-from ..domain.diagnostics import DiagnosticLevel
+from ..domain.diagnostics import Diagnostic, DiagnosticLevel
+from ..domain.errors import KtismaError
 from ..domain.exit_codes import ExitCode
 from ..infra.config_loader import CONFIG_FILENAME, TOOL
+from ..infra.workspace import resolve_workspace_root
 from . import bootstrap
+from .init import execute_init
 from .log import format_diagnostics, setup_logging
 
 
@@ -27,15 +33,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     setup_logging(verbose=getattr(args, "verbose", False))
 
     try:
-        return args.func(args)
+        exit_code: int = args.func(args)
+        return exit_code
     except SystemExit as exc:
         return exc.code if isinstance(exc.code, int) else ExitCode.INTERNAL_ERROR
-    except Exception as exc:
-        from ..domain.errors import KtismaError
-
-        if isinstance(exc, KtismaError):
-            _print_diagnostics(exc.diagnostics, _json_mode(args))
-            return exc.exit_code
+    except KtismaError as exc:
+        _print_diagnostics(exc.diagnostics, _json_mode(args))
+        return exc.exit_code
+    # The last boundary of the program: an unforeseen error gives a message and an exit code.
+    except Exception as exc:  # pylint: disable=broad-exception-caught
         print(f"error: {exc}", file=sys.stderr)
         return ExitCode.INTERNAL_ERROR
 
@@ -423,9 +429,6 @@ def _cmd_batch(args: argparse.Namespace) -> int:
 
 
 def _cmd_init(args: argparse.Namespace) -> int:
-    from .init import execute_init
-    from ..infra.workspace import resolve_workspace_root
-
     workspace_root = resolve_workspace_root(cli_workspace_root=args.workspace_root)
     return execute_init(workspace_root, force=args.force)
 
@@ -500,7 +503,7 @@ def _cmd_tex_resolve(args: argparse.Namespace) -> int:
     return result.exit_code
 
 
-def _render_tex_result(result, use_json: bool) -> int:
+def _render_tex_result(result: TexDependencyResult, use_json: bool) -> int:
     _print_diagnostics(result.diagnostics, use_json)
     data = {
         "exit_code": int(result.exit_code),
@@ -534,7 +537,7 @@ def _render_tex_result(result, use_json: bool) -> int:
     return result.exit_code
 
 
-def _print_diagnostics(diagnostics: list, use_json: bool) -> None:
+def _print_diagnostics(diagnostics: list[Diagnostic], use_json: bool) -> None:
     """Print diagnostics to stderr (human) or skip for JSON mode."""
     if use_json or not diagnostics:
         return
@@ -543,13 +546,13 @@ def _print_diagnostics(diagnostics: list, use_json: bool) -> None:
         print(output, file=sys.stderr)
 
 
-def _print_json(data: dict) -> None:
+def _print_json(data: Mapping[str, object]) -> None:
     """Print JSON to stdout. Adapters must not mix human formatting into JSON output."""
     json.dump(data, sys.stdout, indent=2, default=str)
     print()
 
 
-def _build_result_to_dict(result, source_file: Path) -> dict:
+def _build_result_to_dict(result: BuildResult, source_file: Path) -> dict[str, object]:
     return {
         "exit_code": int(result.exit_code),
         "engine": result.engine.to_dict() if result.engine else None,
@@ -561,7 +564,7 @@ def _build_result_to_dict(result, source_file: Path) -> dict:
     }
 
 
-def _backend_result_to_dict(result) -> Optional[dict]:
+def _backend_result_to_dict(result: Optional[BackendResult]) -> Optional[dict[str, object]]:
     if result is None:
         return None
     return {
@@ -574,7 +577,7 @@ def _backend_result_to_dict(result) -> Optional[dict]:
     }
 
 
-def _print_backend_streams(result) -> None:
+def _print_backend_streams(result: BackendResult) -> None:
     if result.stderr:
         print(
             result.stderr,

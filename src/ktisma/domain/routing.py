@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Optional
 
 from .config import ResolvedConfig
-from .context import SourceContext, SourceInputs
+from .context import BuildRequest, SourceContext, SourceInputs
 from .diagnostics import Diagnostic, DiagnosticLevel
 
 
@@ -18,7 +18,7 @@ class RouteDecision:
     fallback: bool = False
     diagnostics: list[Diagnostic] = field(default_factory=list)
 
-    def to_dict(self, source: Path) -> dict:
+    def to_dict(self, source: Path) -> dict[str, object]:
         return {
             "source": str(source),
             "destination": str(self.destination),
@@ -100,7 +100,9 @@ def expand_placeholders(
                 level=DiagnosticLevel.ERROR,
                 component="routing",
                 code="unresolved-placeholder",
-                message=f"Placeholder '{{{name}}}' in output '{template}' cannot be resolved: {hint}.",
+                message=(
+                    f"Placeholder '{{{name}}}' in output '{template}' cannot be resolved: {hint}."
+                ),
             )
         )
     return expanded, diagnostics
@@ -207,6 +209,27 @@ def resolve_route(
         destination=dest,
         fallback=True,
         diagnostics=diagnostics,
+    )
+
+
+def resolve_requested_route(
+    ctx: SourceContext,
+    source_inputs: SourceInputs,
+    config: ResolvedConfig,
+    request: BuildRequest,
+    extra_resolvers: Optional[list[RouteResolver]] = None,
+) -> RouteDecision:
+    """Resolve the output destination of a request, with the overrides that the request holds.
+
+    A build and the inspection of its route call this function, so that both give one answer.
+    """
+    return resolve_route(
+        ctx,
+        source_inputs,
+        config,
+        output_path_override=request.output_path_override,
+        output_dir_override=request.output_dir_override,
+        extra_resolvers=extra_resolvers,
     )
 
 
@@ -413,7 +436,9 @@ def _apply_suffix_convention(
             dest = base / remaining / collapsed_name
             return RouteDecision(
                 destination=dest,
-                matched_rule=f"suffix convention ({source_suffix} -> {output_suffix}) + entrypoint collapse",
+                matched_rule=(
+                    f"suffix convention ({source_suffix} -> {output_suffix}) + entrypoint collapse"
+                ),
                 diagnostics=diagnostics,
             )
 

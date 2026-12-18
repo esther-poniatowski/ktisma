@@ -6,10 +6,9 @@ from typing import Optional
 from ..domain.context import BuildRequest, SourceContext, VariantSpec, is_valid_variant_name
 from ..domain.engine import EngineRule
 from ..domain.diagnostics import Diagnostic, DiagnosticLevel
-from ..domain.errors import KtismaError
 from ..domain.exit_codes import ExitCode
 from ..domain.routing import RouteResolver
-from .build import BuildResult, execute_build
+from .build import BuildResult, build_failure_diagnostics, execute_build
 from .configuration import load_resolved_config
 from .protocols import BuildServices
 
@@ -90,13 +89,7 @@ def execute_variants(
             any_failure = True
             continue
 
-        variant_spec = VariantSpec(
-            name=name,
-            payload=variant_config.payload,
-            engine_override=variant_config.engine,
-            output_override=variant_config.output,
-            filename_suffix=variant_config.filename_suffix,
-        )
+        variant_spec = variant_config.to_spec(name)
         variant_request = BuildRequest(
             watch=request.watch,
             dry_run=request.dry_run,
@@ -120,24 +113,14 @@ def execute_variants(
             results.append((variant_spec, result))
             if result.exit_code != ExitCode.SUCCESS:
                 any_failure = True
-        except KtismaError as exc:
-            diagnostics.extend(exc.diagnostics)
-            diagnostics.append(
-                Diagnostic(
-                    level=DiagnosticLevel.ERROR,
+        # The failure of one variant is reported, and the other variants are still built.
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            diagnostics.extend(
+                build_failure_diagnostics(
+                    exc,
                     component="variants",
                     code="variant-build-failed",
-                    message=f"Variant '{name}' build failed: {exc}",
-                )
-            )
-            any_failure = True
-        except Exception as exc:
-            diagnostics.append(
-                Diagnostic(
-                    level=DiagnosticLevel.ERROR,
-                    component="variants",
-                    code="variant-build-failed",
-                    message=f"Variant '{name}' build failed: {exc}",
+                    message=f"Variant '{name}' build failed",
                 )
             )
             any_failure = True

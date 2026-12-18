@@ -19,6 +19,9 @@ from ..domain.tex_dependencies import (
 from .configuration import load_resolved_config
 from .protocols import ConfigLoader, LockManager, TexRuntimeCheck
 
+# Exceptions of a receipt that cannot be read, is not JSON, or lacks a field of the format.
+_INVALID_RECEIPT_ERRORS = (OSError, KeyError, TypeError, ValueError)
+
 
 class TexSourceFetcher(Protocol):
     def fetch(self, repository: str, commit: str, destination: Path) -> str:
@@ -217,7 +220,9 @@ def _install_new_snapshot(
                 for key, relative in relative_resolutions.items()
             },
         )
-    except Exception as exc:
+    # A fetcher or a builder may raise any exception. The stage is removed, and the former snapshot
+    # remains selected, so every failure is reported in the same form.
+    except Exception as exc:  # pylint: disable=broad-exception-caught
         return _failure(digest, "tex-install-failed", str(exc))
     finally:
         runtime.store.remove_tree(stage)
@@ -322,14 +327,14 @@ def _check_snapshot(
         receipt = services.store.read_receipt(receipt_path)
     except StaleTexReceiptError as exc:
         return _failure(digest, "tex-snapshot-stale", f"{exc}; run 'ktisma tex install'.")
-    except Exception as exc:
+    except _INVALID_RECEIPT_ERRORS as exc:
         return _failure(digest, "invalid-tex-receipt", str(exc))
     receipt_error = _compare_receipt(receipt, dependencies, digest)
     if receipt_error is not None:
         return _failure(digest, "tex-receipt-mismatch", receipt_error)
     try:
         actual_files = {file.path: file.sha256 for file in services.store.manifest(texmf_root)}
-    except Exception as exc:
+    except (OSError, ValueError) as exc:
         return _failure(digest, "invalid-tex-snapshot", str(exc))
     receipt_files: dict[str, str] = {}
     for dependency in receipt.dependencies:
@@ -369,7 +374,7 @@ def _has_stale_receipt(snapshot: Path, services: TexRuntimeServices) -> bool:
         services.store.read_receipt(receipt_path)
     except StaleTexReceiptError:
         return True
-    except Exception:
+    except _INVALID_RECEIPT_ERRORS:
         return False
     return False
 
@@ -427,7 +432,7 @@ def _resolve_entrypoints(
         for entrypoint in sorted(dependency.provides):
             try:
                 resolved = resolver.resolve(root, entrypoint)
-            except Exception as exc:
+            except OSError as exc:
                 diagnostics.append(
                     _diagnostic(
                         "tex-entrypoint-resolution-failed",
@@ -439,7 +444,8 @@ def _resolve_entrypoints(
                 diagnostics.append(
                     _diagnostic(
                         "tex-entrypoint-missing",
-                        f"{dependency.name}: {entrypoint} does not resolve from the managed TeX tree.",
+                        f"{dependency.name}: {entrypoint} does not resolve from the managed "
+                        "TeX tree.",
                     )
                 )
                 continue

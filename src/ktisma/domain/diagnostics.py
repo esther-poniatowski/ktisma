@@ -19,8 +19,8 @@ class Diagnostic:
     message: str
     evidence: Optional[list[str]] = field(default=None)
 
-    def to_dict(self) -> dict:
-        result: dict = {
+    def to_dict(self) -> dict[str, object]:
+        result: dict[str, object] = {
             "level": self.level.value,
             "component": self.component,
             "code": self.code,

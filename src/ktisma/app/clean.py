@@ -59,7 +59,7 @@ def execute_clean(
             try:
                 workspace_ops.remove_tree(build_dir)
                 removed.append(build_dir)
-            except Exception as exc:
+            except OSError as exc:
                 diagnostics.append(
                     Diagnostic(
                         level=DiagnosticLevel.ERROR,
@@ -85,7 +85,7 @@ def execute_clean(
                 try:
                     workspace_ops.remove_tree(entry)
                     removed.append(entry)
-                except Exception as exc:
+                except OSError as exc:
                     diagnostics.append(
                         Diagnostic(
                             level=DiagnosticLevel.WARNING,
@@ -118,7 +118,7 @@ def execute_clean(
             try:
                 workspace_ops.remove_tree(target)
                 removed.append(target)
-            except Exception as exc:
+            except OSError as exc:
                 diagnostics.append(
                     Diagnostic(
                         level=DiagnosticLevel.ERROR,
@@ -163,9 +163,10 @@ def _read_build_metadata(metadata_file: Path, workspace_ops: WorkspaceOps) -> di
     if not workspace_ops.path_exists(metadata_file):
         return {}
     try:
-        return json.loads(workspace_ops.read_text(metadata_file))
-    except Exception:
+        metadata = json.loads(workspace_ops.read_text(metadata_file))
+    except (OSError, ValueError):
         return {}
+    return metadata if isinstance(metadata, dict) else {}
 
 
 def _canonical_source_identity(source_file: Path) -> str:

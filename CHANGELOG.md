@@ -119,6 +119,10 @@ below loses its former name in this release, without an alias, a fallback or a w
 - The diagnostic `selection-failed` of `ktisma batch` names each unreadable file and each folder
   with an invalid configuration. The command still builds the other files, and returns
   `COMPILATION_FAILURE`.
+- `ktisma doctor` requires Python 3.12, the lowest version that the package supports. It accepted
+  Python 3.9, with which Ktisma does not run.
+- The Python function `generate_latexmkrc` loses its parameter `workspace_root`, which had no effect
+  on the result. `write_latexmkrc` is unchanged.
 
 ### Changed (samples)
 

@@ -335,5 +335,5 @@ def _make_context(
 
 
 def _resolve_tex_workspace(workspace_root: Optional[Path]) -> Path:
-    """Resolve the root of a command that names no source: the search starts at the current folder."""
+    """Resolve the root of a command that names no source, from the current folder upward."""
     return resolve_workspace_root(cli_workspace_root=workspace_root)

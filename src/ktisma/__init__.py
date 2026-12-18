@@ -15,4 +15,7 @@ __all__ = ["info", "__version__"]
 
 def info() -> str:
     """Format diagnostic information on package and platform."""
-    return f"{__package__} {__version__} | Platform: {platform.system()} Python {platform.python_version()}"
+    return (
+        f"{__package__} {__version__} | Platform: {platform.system()} "
+        f"Python {platform.python_version()}"
+    )

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
+import copy
 import re
-
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any, Optional
 
-from .context import is_valid_variant_name
+from .context import VariantSpec, is_valid_variant_name
 from .diagnostics import Diagnostic, DiagnosticLevel
 
 # Default state folder of Ktisma, relative to the workspace root: it holds the TeX snapshots, their
@@ -67,6 +67,16 @@ class VariantConfig:
     engine: Optional[str] = None
     output: Optional[str] = None
     filename_suffix: Optional[str] = None
+
+    def to_spec(self, name: str) -> VariantSpec:
+        """Return the variant that a build applies, under the name that the table gives it."""
+        return VariantSpec(
+            name=name,
+            payload=self.payload,
+            engine_override=self.engine,
+            output_override=self.output,
+            filename_suffix=self.filename_suffix,
+        )
 
 
 @dataclass(frozen=True)
@@ -270,7 +280,10 @@ def validate_config(data: dict[str, Any], schema_version: int = 1) -> list[Diagn
                     level=DiagnosticLevel.ERROR,
                     component="config",
                     code="type-mismatch",
-                    message=f"'build.out_dir_name' must be a string, got {type(out_dir_name).__name__}.",
+                    message=(
+                        f"'build.out_dir_name' must be a string, "
+                        f"got {type(out_dir_name).__name__}."
+                    ),
                 )
             )
         synctex = build.get("synctex")
@@ -314,7 +327,10 @@ def validate_config(data: dict[str, Any], schema_version: int = 1) -> list[Diagn
                             level=DiagnosticLevel.ERROR,
                             component="config",
                             code="invalid-engine",
-                            message=f"'engines.{key}' is '{val}'; valid engines: {', '.join(sorted(VALID_ENGINES))}.",
+                            message=(
+                                f"'engines.{key}' is '{val}'; valid engines: "
+                                f"{', '.join(sorted(VALID_ENGINES))}."
+                            ),
                         )
                     )
         strict = engines.get("strict_detection")
@@ -324,7 +340,10 @@ def validate_config(data: dict[str, Any], schema_version: int = 1) -> list[Diagn
                     level=DiagnosticLevel.ERROR,
                     component="config",
                     code="type-mismatch",
-                    message=f"'engines.strict_detection' must be a boolean, got {type(strict).__name__}.",
+                    message=(
+                        f"'engines.strict_detection' must be a boolean, "
+                        f"got {type(strict).__name__}."
+                    ),
                 )
             )
     elif "engines" in data:
@@ -397,7 +416,10 @@ def validate_config(data: dict[str, Any], schema_version: int = 1) -> list[Diagn
                         level=DiagnosticLevel.ERROR,
                         component="config",
                         code="type-mismatch",
-                        message=f"'routing.entrypoint_names' must be an array, got {type(entrypoint_names).__name__}.",
+                        message=(
+                            f"'routing.entrypoint_names' must be an array, "
+                            f"got {type(entrypoint_names).__name__}."
+                        ),
                     )
                 )
             else:
@@ -477,7 +499,8 @@ def validate_config(data: dict[str, Any], schema_version: int = 1) -> list[Diagn
                         code="invalid-placeholder-name",
                         message=(
                             f"Placeholder name '{name}' must be an identifier and must not "
-                            f"shadow a built-in placeholder ({', '.join(sorted(BUILTIN_PLACEHOLDERS))})."
+                            f"shadow a built-in placeholder "
+                            f"({', '.join(sorted(BUILTIN_PLACEHOLDERS))})."
                         ),
                     )
                 )
@@ -487,7 +510,9 @@ def validate_config(data: dict[str, Any], schema_version: int = 1) -> list[Diagn
                         level=DiagnosticLevel.ERROR,
                         component="config",
                         code="type-mismatch",
-                        message=f"'placeholders.{name}' must be a string, got {type(value).__name__}.",
+                        message=(
+                            f"'placeholders.{name}' must be a string, got {type(value).__name__}."
+                        ),
                     )
                 )
 
@@ -931,8 +956,6 @@ def merge_config_layers(layers: list[ConfigLayer]) -> tuple[dict[str, Any], list
     Returns the merged dict and a list of provenance labels.
     Layers should be ordered from lowest to highest precedence.
     """
-    import copy
-
     merged: dict[str, Any] = {}
     provenance: list[str] = []
 

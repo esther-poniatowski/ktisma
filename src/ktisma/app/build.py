@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Mapping, Optional
 
 from ..domain.build_dir import BuildDirPlan, plan_build_dir
-from ..domain.config import VALID_ENGINES, CleanupPolicy, ConfigLayer, ResolvedConfig, VariantConfig
+from ..domain.config import VALID_ENGINES, CleanupPolicy, ConfigLayer, ResolvedConfig
 from ..domain.context import (
     BuildRequest,
     SourceContext,
@@ -19,20 +19,17 @@ from ..domain.context import (
 )
 from ..domain.diagnostics import Diagnostic, DiagnosticLevel
 from ..domain.engine import EngineDecision, EngineRule, detect_engine
-from ..domain.errors import ConfigError, LockContention
+from ..domain.errors import ConfigError, KtismaError, LockContention
 from ..domain.exit_codes import ExitCode
-from ..domain.routing import RouteDecision, RouteResolver, resolve_route
+from ..domain.routing import RouteDecision, RouteResolver, resolve_requested_route
 from .configuration import load_resolved_config
 from .protocols import (
     BackendResult,
     BackendRunner,
     BuildServices,
-    ConfigLoader,
-    LockManager,
     Materializer,
     PostProcessor,
     PrerequisiteProbe,
-    SourceReader,
     WorkspaceOps,
 )
 
@@ -90,13 +87,8 @@ def execute_build(
             diagnostics=all_diagnostics,
         )
 
-    base_route_decision = resolve_route(
-        ctx,
-        source_inputs,
-        config,
-        output_path_override=request.output_path_override,
-        output_dir_override=request.output_dir_override,
-        extra_resolvers=route_resolvers,
+    base_route_decision = resolve_requested_route(
+        ctx, source_inputs, config, request, extra_resolvers=route_resolvers
     )
     route_decision = _finalize_route_decision(
         ctx=ctx,
@@ -125,7 +117,10 @@ def execute_build(
                     level=DiagnosticLevel.ERROR,
                     component="tex-dependencies",
                     code="tex-runtime-unavailable",
-                    message="Managed TeX dependencies are declared, but no runtime verifier is configured.",
+                    message=(
+                        "Managed TeX dependencies are declared, but no runtime verifier is "
+                        "configured."
+                    ),
                 )
             )
             return BuildResult(
@@ -275,6 +270,20 @@ def execute_build(
             services.lock_manager.release(build_plan.lock_file)
 
 
+def build_failure_diagnostics(
+    exc: Exception, *, component: str, code: str, message: str
+) -> list[Diagnostic]:
+    """Return the diagnostics of one build that raised ``exc`` within a series of builds.
+
+    The diagnostics that a Ktisma exception carries precede the one that names the failed build.
+    """
+    carried = exc.diagnostics if isinstance(exc, KtismaError) else []
+    failure = Diagnostic(
+        level=DiagnosticLevel.ERROR, component=component, code=code, message=f"{message}: {exc}"
+    )
+    return [*carried, failure]
+
+
 def _execute_watch(
     ctx: SourceContext,
     config: ResolvedConfig,
@@ -303,7 +312,7 @@ def _execute_watch(
     session_finished = False
     session_closed = False
 
-    def _teardown(signum: int, frame: object) -> None:
+    def _teardown(signum: int, _frame: object) -> None:
         nonlocal signal_exit_code, session_closed
         signal_exit_code = 128 + signum
         if not session_closed:
@@ -415,7 +424,7 @@ def _resolve_variant(request: BuildRequest, config: ResolvedConfig) -> Optional[
     if variant_config is None:
         available = ", ".join(sorted(config.variants.keys())) if config.variants else "none"
         raise ConfigError(f"Unknown variant '{request.variant}'; available: {available}.")
-    return _variant_spec_from_config(request.variant, variant_config)
+    return variant_config.to_spec(request.variant)
 
 
 def _build_extra_args(variant: Optional[VariantSpec]) -> Optional[list[str]]:
@@ -523,8 +532,8 @@ def _finalize_route_decision(
                 code=diag.code,
                 message=(
                     (
-                        f"No routing rule or convention matched; placing output beside source file: "
-                        f"{destination}"
+                        f"No routing rule or convention matched; "
+                        f"placing output beside source file: {destination}"
                     )
                     if diag.code == "fallback-routing"
                     else diag.message
@@ -627,16 +636,6 @@ def _resolve_engine_decision(
     return detect_engine(source_inputs, config, custom_rules=engine_rules)
 
 
-def _variant_spec_from_config(name: str, variant_config: VariantConfig) -> VariantSpec:
-    return VariantSpec(
-        name=name,
-        payload=variant_config.payload,
-        engine_override=variant_config.engine,
-        output_override=variant_config.output,
-        filename_suffix=variant_config.filename_suffix,
-    )
-
-
 def _render_filename_suffix(
     template: str,
     stem: str,
@@ -704,7 +703,9 @@ def _materialize_output(
         if post_processor is not None:
             diagnostics.extend(post_processor.process(destination, ctx, variant))
         return True
-    except Exception as exc:
+    # A post-processor is supplied by the caller and may raise any exception. The build reports it,
+    # so that the PDF and its log are kept.
+    except Exception as exc:  # pylint: disable=broad-exception-caught
         diagnostics.append(
             Diagnostic(
                 level=DiagnosticLevel.ERROR,
@@ -748,7 +749,7 @@ def _apply_cleanup(
     if should_clean and workspace_ops.path_exists(build_plan.build_dir):
         try:
             workspace_ops.remove_tree(build_plan.build_dir)
-        except Exception as exc:
+        except OSError as exc:
             diagnostics.append(
                 Diagnostic(
                     level=DiagnosticLevel.WARNING,

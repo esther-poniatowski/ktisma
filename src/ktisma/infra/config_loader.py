@@ -12,20 +12,15 @@ configuration of that folder.
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from hodegos import Discovery, DiscoveryError, Tool, discover
 
 from ..domain.config import ConfigLayer
 from ..domain.diagnostics import Diagnostic, DiagnosticLevel
 from ..domain.errors import ConfigError, ConfigLoadError
-
-try:
-    import tomllib as toml_module
-except ImportError:  # pragma: no cover - exercised on Python < 3.11
-    import tomli as toml_module
-
 
 TOOL = Tool("ktisma", ("toml",), stacked=True)
 """Convention of Ktisma for Hodegos: the file `ktisma.toml`, the variable `KTISMA_ROOT`, and one
@@ -143,16 +138,16 @@ def _load_layer(path: Path, workspace_root: Path, *, is_workspace_root: bool) ->
     )
 
 
-def _load_toml(path: Path) -> dict:
+def _load_toml(path: Path) -> dict[str, Any]:
     """Load a TOML file or raise a config-specific error."""
     try:
         with open(path, "rb") as f:
-            return toml_module.load(f)
+            return tomllib.load(f)
     except Exception as exc:
         raise ConfigLoadError(path, str(exc)) from exc
 
 
-def normalize_route_paths(data: dict) -> None:
+def normalize_route_paths(data: dict[str, Any]) -> None:
     """Expand ``~`` and resolve symlinks on route target paths.
 
     This function lives in the infrastructure layer because it performs
