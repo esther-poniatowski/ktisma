@@ -138,7 +138,7 @@ Valid engine values: `pdflatex`, `lualatex`, `xelatex`, `latex`.
 | `output_suffix` | string | `"-pdfs"` | Suffix for the corresponding output directories (e.g., `lectures-pdfs/`). |
 | `preserve_relative` | boolean | `true` | Preserve relative path structure from source to output. |
 | `collapse_entrypoint_names` | boolean | `false` | Collapse entrypoint filenames into parent directory names. |
-| `entrypoint_names` | array of strings | `["main", "index"]` | Names of entrypoint files, without the extension. The key serves two functions: `collapse_entrypoint_names` [collapses the routes](routing.md#entrypoint-collapse) of these files, and [`batch`](cli-reference.md#batch) builds these files even when they declare no document class. |
+| `entrypoint_names` | array of strings | `["main", "index"]` | Names of entrypoint files, without the extension. The key serves two functions: `collapse_entrypoint_names` [collapses the routes](routing.md#entrypoint-collapse) of these files, and [`batch`](cli-reference.md#batch) builds these files even when they lack a document class or `\begin{document}`. |
 | `default_filename_suffix` | string | `""` | Suffix template appended to non-variant outputs before `.pdf`. Supports `{stem}` and `{variant}` placeholders. |
 | `variant_filename_suffix` | string | `_{variant}` | Default suffix template appended to variant outputs before `.pdf`. Supports `{stem}` and `{variant}` placeholders. |
 | `artifact_dirs` | array of strings | `[]` | Workspace-relative glob patterns naming the directories that hold one artifact each; the nearest matching ancestor of a source supplies `{artifact}` in output paths. |

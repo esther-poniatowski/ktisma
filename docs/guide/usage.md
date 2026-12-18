@@ -60,8 +60,8 @@ The `batch` command builds all entrypoint `.tex` files in a directory tree:
 ktisma batch lectures-tex/
 ```
 
-An entrypoint file declares a document class, or bears a name listed in
-`routing.entrypoint_names` (`main` and `index` by default). A warning lists the other
+An entrypoint file declares a document class and holds `\begin{document}`, or bears a name listed
+in `routing.entrypoint_names` (`main` and `index` by default). A warning lists the other
 `.tex` files that lie directly inside the folder. See [`batch`](cli-reference.md#batch) for the
 complete rule.
 

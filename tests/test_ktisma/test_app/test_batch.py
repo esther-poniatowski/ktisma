@@ -148,7 +148,7 @@ def test_batch_builds_a_declared_class_in_a_subfolder(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("source", "declares_class"),
+    ("preamble", "declares_class"),
     [
         ("\\documentclass{article}\n", True),
         ("\\documentstyle{article}\n", True),
@@ -162,13 +162,35 @@ def test_batch_builds_a_declared_class_in_a_subfolder(tmp_path: Path) -> None:
     ],
 )
 def test_batch_ignores_a_class_in_a_comment(
-    tmp_path: Path, source: str, declares_class: bool
+    tmp_path: Path, preamble: str, declares_class: bool
 ) -> None:
-    _write(tmp_path / "notes.tex", source)
+    _write(tmp_path / "notes.tex", f"{preamble}\\begin{{document}}\n\\end{{document}}\n")
 
     result = _batch(tmp_path, tmp_path)
 
     assert _built(result, tmp_path) == (["notes.tex"] if declares_class else [])
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "",
+        "\\input{body}\n",
+        "% \\begin{document}\n",
+        "\\begin{documentation}\n",
+    ],
+    ids=["class-only", "body-in-another-file", "comment", "other-environment"],
+)
+def test_batch_leaves_out_a_class_without_a_document(tmp_path: Path, body: str) -> None:
+    """A file that holds only the class is read by another one, and does not compile alone."""
+    _write(tmp_path / "class.tex", "\\documentclass{article}\n" + body)
+    _write(tmp_path / "main.tex", "\\documentclass{article}\n" + body)
+
+    result = _batch(tmp_path, tmp_path)
+
+    assert _built(result, tmp_path) == ["main.tex"]
+    assert _left_out(result) == ["class.tex"]
+    assert "\\begin{document}" in result.diagnostics[0].message
 
 
 def test_batch_reports_an_invalid_configuration_and_builds_the_rest(tmp_path: Path) -> None:

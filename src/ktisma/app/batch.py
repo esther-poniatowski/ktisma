@@ -39,9 +39,9 @@ def execute_batch(
 ) -> BatchResult:
     """Build the entrypoint .tex files of a directory tree.
 
-    An entrypoint declares a document class in its preamble, or bears one of the names that
-    ``routing.entrypoint_names`` holds in the configuration of its folder. A diagnostic lists the
-    other .tex files directly inside the directory.
+    An entrypoint declares a document class and opens the environment ``document``, or bears one
+    of the names that ``routing.entrypoint_names`` holds in the configuration of its folder. A
+    diagnostic lists the other .tex files directly inside the directory.
 
     Composes the same build use-case for each entrypoint.
     batch --watch is unsupported in v1 and rejected explicitly.
@@ -141,20 +141,20 @@ def _select_entrypoints(
     candidates = services.workspace_ops.glob_files(source_dir, "**/*.tex")
     diagnostics: list[Diagnostic] = []
     selected: set[Path] = set()
-    without_class: dict[Path, list[Path]] = {}
+    incomplete: dict[Path, list[Path]] = {}
 
     for tex_file in candidates:
         try:
-            preamble = services.source_reader.read_source(tex_file).preamble
+            source = services.source_reader.read_source(tex_file)
         except OSError as exc:
             diagnostics.append(_selection_failure(tex_file, exc))
             continue
-        if _DOCUMENT_CLASS_RE.search(preamble):
+        if source.begins_document and _DOCUMENT_CLASS_RE.search(source.preamble):
             selected.add(tex_file)
         else:
-            without_class.setdefault(tex_file.parent, []).append(tex_file)
+            incomplete.setdefault(tex_file.parent, []).append(tex_file)
 
-    for folder, tex_files in without_class.items():
+    for folder, tex_files in incomplete.items():
         try:
             config, _ = load_resolved_config(workspace_root, folder, services.config_loader)
         except KtismaError as exc:
@@ -187,9 +187,10 @@ def _left_out_files(source_dir: Path, left_out: list[Path]) -> Diagnostic:
         component="batch",
         code="files-left-out",
         message=(
-            f"Files of {source_dir} left out of the batch: each one declares no document class, "
-            "and 'routing.entrypoint_names' does not hold its name. To build one of them, add its "
-            "name without the extension to 'routing.entrypoint_names' in ktisma.toml."
+            f"Files of {source_dir} left out of the batch: each one lacks a document class or "
+            "\\begin{document}, and 'routing.entrypoint_names' does not hold its name. To build "
+            "one of them, add its name without the extension to 'routing.entrypoint_names' in "
+            "ktisma.toml."
         ),
         evidence=[p.name for p in left_out],
     )

@@ -10,6 +10,10 @@ from ..domain.context import SourceInputs
 # % !ktisma output = <path>
 _MAGIC_COMMENT_RE = re.compile(r"^%\s*!(?:TeX|ktisma)\s+(\w+)\s*=\s*(.+?)\s*$", re.MULTILINE)
 
+# Matches the opening of the environment `document` outside a comment: before it on its line, only
+# plain characters and escaped characters may stand, since a bare `%` starts a comment.
+_BEGIN_DOCUMENT_RE = re.compile(r"^(?:[^%\\\n]|\\.)*?\\begin\s*\{document\}", re.MULTILINE)
+
 
 class FileSourceReader:
     """Concrete SourceReader: reads .tex files from disk and extracts magic comments."""
@@ -23,7 +27,11 @@ class FileSourceReader:
         text = source_file.read_text(encoding="utf-8", errors="replace")
         preamble = _extract_preamble(text)
         magic_comments = _extract_magic_comments(preamble)
-        return SourceInputs(preamble=preamble, magic_comments=magic_comments)
+        return SourceInputs(
+            preamble=preamble,
+            magic_comments=magic_comments,
+            begins_document=_BEGIN_DOCUMENT_RE.search(text) is not None,
+        )
 
 
 def _extract_preamble(source: str) -> str:

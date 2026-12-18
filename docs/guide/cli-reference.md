@@ -227,8 +227,8 @@ ktisma batch <source-dir> [options]
 Ktisma searches `source_dir` recursively. A `.tex` file is an entrypoint when it meets one of two
 conditions, at any depth:
 
-- its preamble declares a document class with `\documentclass` or `\documentstyle`, outside a
-  comment;
+- it declares a document class with `\documentclass` or `\documentstyle`, and then holds
+  `\begin{document}`, both outside a comment;
 - its name without the extension belongs to
   [`routing.entrypoint_names`](configuration.md#routing), in the configuration that applies to the
   folder of the file.
@@ -236,9 +236,9 @@ conditions, at any depth:
 `batch` leaves out every other file. The warning `files-left-out` lists the files left out directly
 inside `source_dir`. No message lists the files left out in subfolders.
 
-A document can load its class from another file, for instance through `\input{preamble}`. Ktisma
-does not follow `\input`, so `batch` leaves out such a document. To build it, add its name to
-`routing.entrypoint_names`.
+A document can load its class or its body from another file, for instance through
+`\input{preamble}`. Ktisma does not follow `\input`, so `batch` leaves out such a document. To
+build it, add its name to `routing.entrypoint_names`.
 
 If a build fails, or if Ktisma cannot read a file or the configuration of a folder, the batch
 continues and returns `COMPILATION_FAILURE` as the aggregate exit code.

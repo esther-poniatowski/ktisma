@@ -36,8 +36,15 @@ class BuildRequest:
 
 @dataclass(frozen=True)
 class SourceInputs:
+    """What the domain reads of a source file.
+
+    ``begins_document`` states whether the file itself opens the environment ``document``
+    outside a comment. A file read through ``\\input`` is not followed.
+    """
+
     preamble: str
     magic_comments: dict[str, str] = field(default_factory=dict)
+    begins_document: bool = False
 
 
 @dataclass(frozen=True)
