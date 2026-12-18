@@ -8,9 +8,7 @@ from ..domain.context import SourceInputs
 # Magic comment patterns:
 # % !TeX program = <engine>
 # % !ktisma output = <path>
-_MAGIC_COMMENT_RE = re.compile(
-    r"^%\s*!(?:TeX|ktisma)\s+(\w+)\s*=\s*(.+?)\s*$", re.MULTILINE
-)
+_MAGIC_COMMENT_RE = re.compile(r"^%\s*!(?:TeX|ktisma)\s+(\w+)\s*=\s*(.+?)\s*$", re.MULTILINE)
 
 
 class FileSourceReader:

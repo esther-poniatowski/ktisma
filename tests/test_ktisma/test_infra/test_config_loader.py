@@ -9,6 +9,7 @@ import pytest
 from ktisma.domain.errors import ConfigError, ConfigLoadError
 from ktisma.infra.config_loader import TomlConfigLoader, CONFIG_FILENAME
 
+
 @pytest.fixture
 def loader() -> TomlConfigLoader:
     return TomlConfigLoader()
@@ -20,9 +21,7 @@ def loader() -> TomlConfigLoader:
 
 
 class TestBasicLoading:
-    def test_loads_workspace_root_config(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_loads_workspace_root_config(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         config = tmp_path / CONFIG_FILENAME
         config.write_text('[engines]\ndefault = "lualatex"\n')
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=tmp_path)
@@ -44,9 +43,7 @@ class TestBasicLoading:
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=tmp_path)
         assert str(config) in layers[0].label
 
-    def test_source_is_config_parent_dir(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_source_is_config_parent_dir(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         config = tmp_path / CONFIG_FILENAME
         config.write_text('_schema = "ktisma:configuration@1"\n')
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=tmp_path)
@@ -59,9 +56,7 @@ class TestBasicLoading:
 
 
 class TestLayerOrdering:
-    def test_workspace_before_source_dir(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_workspace_before_source_dir(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         """Workspace root config (lowest precedence) comes first in the list."""
         ws_config = tmp_path / CONFIG_FILENAME
         ws_config.write_text('[engines]\ndefault = "pdflatex"\n')
@@ -77,9 +72,7 @@ class TestLayerOrdering:
         assert layers[0].source == ws_config
         assert layers[1].source == sub_config
 
-    def test_intermediate_overlays_in_order(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_intermediate_overlays_in_order(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         """Multiple intermediate overlays between workspace and source dir."""
         # Structure:  ws/ -> ws/a/ -> ws/a/b/ -> ws/a/b/c/
         (tmp_path / CONFIG_FILENAME).write_text('_schema = "ktisma:configuration@1"\n')
@@ -91,7 +84,7 @@ class TestLayerOrdering:
         # no config in b
         c = b / "c"
         c.mkdir()
-        (c / CONFIG_FILENAME).write_text('[build]\nsynctex = false\n')
+        (c / CONFIG_FILENAME).write_text("[build]\nsynctex = false\n")
 
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=c)
         assert len(layers) == 3
@@ -108,9 +101,7 @@ class TestLayerOrdering:
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=tmp_path)
         assert len(layers) == 1
 
-    def test_no_duplicate_layers(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_no_duplicate_layers(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         """Workspace root config should not appear twice."""
         (tmp_path / CONFIG_FILENAME).write_text('_schema = "ktisma:configuration@1"\n')
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=tmp_path)
@@ -146,18 +137,14 @@ class TestSourceOutsideWorkspace:
 
 
 class TestInvalidToml:
-    def test_corrupt_toml_yields_no_layer(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_corrupt_toml_yields_no_layer(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         """A TOML file with syntax errors raises a config-specific error."""
         config = tmp_path / CONFIG_FILENAME
         config.write_text("this is {{{{ not valid TOML\n")
         with pytest.raises(ConfigLoadError):
             loader.load_layers(workspace_root=tmp_path, source_dir=tmp_path)
 
-    def test_empty_toml_yields_no_layer(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_empty_toml_yields_no_layer(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         """An empty TOML file parses to an empty dict, which produces no layer
         since the data dict is empty (falsy)."""
         config = tmp_path / CONFIG_FILENAME
@@ -171,9 +158,7 @@ class TestInvalidToml:
             assert layers[0].data == {}
         # Either 0 or 1 layers is acceptable for an empty file
 
-    def test_binary_file_yields_no_layer(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_binary_file_yields_no_layer(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         config = tmp_path / CONFIG_FILENAME
         config.write_bytes(b"\x00\x01\x02\xff\xfe")
         with pytest.raises(ConfigLoadError):
@@ -186,29 +171,21 @@ class TestInvalidToml:
 
 
 class TestDataContent:
-    def test_nested_tables_preserved(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_nested_tables_preserved(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         config = tmp_path / CONFIG_FILENAME
-        config.write_text(
-            '[build]\nout_dir_name = ".build"\ncleanup = "always"\nsynctex = true\n'
-        )
+        config.write_text('[build]\nout_dir_name = ".build"\ncleanup = "always"\nsynctex = true\n')
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=tmp_path)
         assert layers[0].data["build"]["out_dir_name"] == ".build"
         assert layers[0].data["build"]["cleanup"] == "always"
         assert layers[0].data["build"]["synctex"] is True
 
-    def test_routes_table(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_routes_table(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         config = tmp_path / CONFIG_FILENAME
         config.write_text('[routes]\n"papers/*.tex" = "output/"\n')
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=tmp_path)
         assert layers[0].data["routes"]["papers/*.tex"] == "output/"
 
-    def test_variants_table(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_variants_table(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         config = tmp_path / CONFIG_FILENAME
         config.write_text(
             '[variants]\ndraft = "\\\\def\\\\isdraft{1}"\nfinal = "\\\\def\\\\isfinal{1}"\n'
@@ -217,24 +194,22 @@ class TestDataContent:
         assert "draft" in layers[0].data["variants"]
         assert "final" in layers[0].data["variants"]
 
-    def test_full_config(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_full_config(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         config = tmp_path / CONFIG_FILENAME
         config.write_text(
             '_schema = "ktisma:configuration@1"\n'
-            '\n'
-            '[build]\n'
+            "\n"
+            "[build]\n"
             'out_dir_name = ".ktisma_build"\n'
             'cleanup = "on_success"\n'
-            'synctex = true\n'
-            '\n'
-            '[engines]\n'
+            "synctex = true\n"
+            "\n"
+            "[engines]\n"
             'default = "pdflatex"\n'
             'modern_default = "lualatex"\n'
-            'strict_detection = false\n'
-            '\n'
-            '[routing]\n'
+            "strict_detection = false\n"
+            "\n"
+            "[routing]\n"
             'source_suffix = "-tex"\n'
             'output_suffix = "-pdfs"\n'
         )
@@ -251,28 +226,18 @@ class TestDataContent:
 
 
 class TestOverlayChain:
-    def test_three_level_overlay_chain(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_three_level_overlay_chain(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         """Workspace -> subdir -> sub-subdir, each overriding a different key."""
         ws = tmp_path
         (ws / CONFIG_FILENAME).write_text(
-            '_schema = "ktisma:configuration@1"\n'
-            '[engines]\n'
-            'default = "pdflatex"\n'
+            '_schema = "ktisma:configuration@1"\n' "[engines]\n" 'default = "pdflatex"\n'
         )
         sub = ws / "papers"
         sub.mkdir()
-        (sub / CONFIG_FILENAME).write_text(
-            '[engines]\n'
-            'default = "lualatex"\n'
-        )
+        (sub / CONFIG_FILENAME).write_text("[engines]\n" 'default = "lualatex"\n')
         deep = sub / "thesis"
         deep.mkdir()
-        (deep / CONFIG_FILENAME).write_text(
-            '[build]\n'
-            'cleanup = "never"\n'
-        )
+        (deep / CONFIG_FILENAME).write_text("[build]\n" 'cleanup = "never"\n')
 
         layers = loader.load_layers(workspace_root=ws, source_dir=deep)
         assert len(layers) == 3
@@ -281,9 +246,7 @@ class TestOverlayChain:
         assert layers[1].data["engines"]["default"] == "lualatex"
         assert layers[2].data["build"]["cleanup"] == "never"
 
-    def test_deeply_nested_five_levels(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_deeply_nested_five_levels(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         """Verify walking works for deeply nested directories."""
         current = tmp_path
         (current / CONFIG_FILENAME).write_text('_schema = "ktisma:configuration@1"\n')
@@ -295,7 +258,7 @@ class TestOverlayChain:
         assert len(layers) == 1
 
         # Now add one more config at the deepest level
-        (current / CONFIG_FILENAME).write_text('[build]\nsynctex = false\n')
+        (current / CONFIG_FILENAME).write_text("[build]\nsynctex = false\n")
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=current)
         assert len(layers) == 2
         assert layers[1].data["build"]["synctex"] is False
@@ -318,9 +281,7 @@ class TestSettingsFilePlaces:
         assert layers[0].is_workspace_root
         assert layers[0].base_dir == tmp_path.resolve()
 
-    def test_root_file_may_sit_in_config(
-        self, tmp_path: Path, loader: TomlConfigLoader
-    ) -> None:
+    def test_root_file_may_sit_in_config(self, tmp_path: Path, loader: TomlConfigLoader) -> None:
         config = tmp_path / "config" / CONFIG_FILENAME
         config.parent.mkdir(parents=True)
         config.write_text('[engines]\ndefault = "lualatex"\n')
@@ -362,7 +323,7 @@ class TestSettingsFilePlaces:
         (papers / ".config" / CONFIG_FILENAME).write_text('[engines]\ndefault = "lualatex"\n')
         thesis = papers / "thesis"
         (thesis / "config").mkdir(parents=True)
-        (thesis / "config" / CONFIG_FILENAME).write_text('[build]\nsynctex = false\n')
+        (thesis / "config" / CONFIG_FILENAME).write_text("[build]\nsynctex = false\n")
         layers = loader.load_layers(workspace_root=tmp_path, source_dir=thesis)
         assert [layer.source for layer in layers] == [
             tmp_path / CONFIG_FILENAME,
@@ -407,7 +368,7 @@ class TestNamedConfig:
         named.write_text('[engines]\ndefault = "xelatex"\n')
         sub = tmp_path / "papers"
         sub.mkdir()
-        (sub / CONFIG_FILENAME).write_text('[build]\nsynctex = false\n')
+        (sub / CONFIG_FILENAME).write_text("[build]\nsynctex = false\n")
         monkeypatch.chdir(settings)
         layers = TomlConfigLoader(Path("other.toml")).load_layers(
             workspace_root=tmp_path, source_dir=sub

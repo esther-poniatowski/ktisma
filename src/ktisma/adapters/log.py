@@ -36,9 +36,9 @@ def format_diagnostics(diagnostics: list[Diagnostic], use_color: bool = True) ->
 def _level_prefix(level: DiagnosticLevel, use_color: bool) -> str:
     """Format a diagnostic level as a colored prefix."""
     labels = {
-        DiagnosticLevel.INFO: ("info", "\033[36m"),     # cyan
+        DiagnosticLevel.INFO: ("info", "\033[36m"),  # cyan
         DiagnosticLevel.WARNING: ("warning", "\033[33m"),  # yellow
-        DiagnosticLevel.ERROR: ("error", "\033[31m"),    # red
+        DiagnosticLevel.ERROR: ("error", "\033[31m"),  # red
     }
     label, color = labels.get(level, ("unknown", ""))
     if use_color:

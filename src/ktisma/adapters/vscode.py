@@ -44,16 +44,18 @@ def generate_latex_workshop_config(
     if extra_settings:
         config.update(extra_settings)
 
-    config.update({
-        "latex-workshop.latex.tools": [tool_entry],
-        "latex-workshop.latex.recipes": [
-            {
-                "name": "ktisma",
-                "tools": ["ktisma"],
-            }
-        ],
-        "latex-workshop.latex.autoClean.run": "never",
-    })
+    config.update(
+        {
+            "latex-workshop.latex.tools": [tool_entry],
+            "latex-workshop.latex.recipes": [
+                {
+                    "name": "ktisma",
+                    "tools": ["ktisma"],
+                }
+            ],
+            "latex-workshop.latex.autoClean.run": "never",
+        }
+    )
 
     return config
 

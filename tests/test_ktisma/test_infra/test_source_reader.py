@@ -41,9 +41,7 @@ class TestReadSource:
         result = reader.read_source(tex)
         assert "Umlauts" in result.preamble
 
-    def test_nonexistent_file_raises(
-        self, tmp_path: Path, reader: FileSourceReader
-    ) -> None:
+    def test_nonexistent_file_raises(self, tmp_path: Path, reader: FileSourceReader) -> None:
         tex = tmp_path / "missing.tex"
         with pytest.raises(FileNotFoundError):
             reader.read_source(tex)
@@ -138,19 +136,13 @@ class TestMultipleMagicComments:
 
     def test_duplicate_key_last_wins(self) -> None:
         """When the same key appears twice, the last occurrence wins."""
-        text = (
-            "% !TeX program = pdflatex\n"
-            "% !TeX program = lualatex\n"
-        )
+        text = "% !TeX program = pdflatex\n" "% !TeX program = lualatex\n"
         comments = _extract_magic_comments(text)
         assert comments["program"] == "lualatex"
 
     def test_mixed_tex_and_ktisma_program(self) -> None:
         """Both !TeX and !ktisma can set 'program'; last wins."""
-        text = (
-            "% !TeX program = pdflatex\n"
-            "% !ktisma program = xelatex\n"
-        )
+        text = "% !TeX program = pdflatex\n" "% !ktisma program = xelatex\n"
         comments = _extract_magic_comments(text)
         assert comments["program"] == "xelatex"
 
@@ -188,20 +180,12 @@ class TestMagicCommentEdgeCases:
 
     def test_magic_comment_in_document_body(self) -> None:
         """Magic comments anywhere in the file are extracted (the regex is MULTILINE)."""
-        text = (
-            "\\begin{document}\n"
-            "% !TeX program = lualatex\n"
-            "\\end{document}\n"
-        )
+        text = "\\begin{document}\n" "% !TeX program = lualatex\n" "\\end{document}\n"
         comments = _extract_magic_comments(text)
         assert comments["program"] == "lualatex"
 
     def test_non_magic_comments_ignored(self) -> None:
-        text = (
-            "% This is a regular comment\n"
-            "% Author: Alice\n"
-            "% !TeX program = pdflatex\n"
-        )
+        text = "% This is a regular comment\n" "% Author: Alice\n" "% !TeX program = pdflatex\n"
         comments = _extract_magic_comments(text)
         assert len(comments) == 1
         assert comments["program"] == "pdflatex"
@@ -213,9 +197,7 @@ class TestMagicCommentEdgeCases:
 
 
 class TestReadSourceWithMagic:
-    def test_full_read_with_magic(
-        self, tmp_path: Path, reader: FileSourceReader
-    ) -> None:
+    def test_full_read_with_magic(self, tmp_path: Path, reader: FileSourceReader) -> None:
         tex = tmp_path / "paper.tex"
         tex.write_text(
             "% !TeX program = lualatex\n"
@@ -243,9 +225,7 @@ class TestReadSourceWithMagic:
         result = reader.read_source(tex)
         assert result.magic_comments == {}
 
-    def test_read_source_no_magic(
-        self, tmp_path: Path, reader: FileSourceReader
-    ) -> None:
+    def test_read_source_no_magic(self, tmp_path: Path, reader: FileSourceReader) -> None:
         tex = tmp_path / "plain.tex"
         tex.write_text("\\documentclass{article}\n\\begin{document}\n\\end{document}\n")
         result = reader.read_source(tex)

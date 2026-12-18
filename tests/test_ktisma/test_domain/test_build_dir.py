@@ -10,7 +10,6 @@ from ktisma.domain.build_dir import BuildDirPlan, plan_build_dir
 from ktisma.domain.config import BuildConfig, ResolvedConfig, default_config
 from ktisma.domain.context import SourceContext, VariantSpec
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

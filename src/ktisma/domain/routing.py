@@ -276,8 +276,8 @@ def _match_route_rules(
                         f"Multiple route rules match '{rel_str}' with equal specificity; "
                         f"using first in declaration order: '{pattern}'."
                     ),
-                    )
                 )
+            )
 
     return RouteDecision(destination=dest, matched_rule=pattern, diagnostics=diagnostics)
 

@@ -88,9 +88,7 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="ktisma",
         description="Portable LaTeX build toolkit.",
     )
-    parser.add_argument(
-        "-v", "--version", action="version", version=f"ktisma {__version__}"
-    )
+    parser.add_argument("-v", "--version", action="version", version=f"ktisma {__version__}")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
 
     subparsers = parser.add_subparsers(dest="command")

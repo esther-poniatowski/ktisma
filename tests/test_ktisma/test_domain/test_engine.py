@@ -20,7 +20,6 @@ from ktisma.domain.engine import (
 )
 from ktisma.infra.source_reader import _extract_preamble
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -105,9 +104,9 @@ class TestXeLaTeXMarkers:
             ("\\RequireXeTeX", "RequireXeTeX"),
             ("\\ifxetex", "ifxetex"),
             ("\\XeTeXinterchartokenstate=1", "XeTeXinterchartokenstate"),
-            ("\\XeTeXinputencoding \"utf-8\"", "XeTeXinputencoding"),
-            ("\\XeTeXdefaultencoding \"utf-8\"", "XeTeXdefaultencoding"),
-            ("\\XeTeXlinebreaklocale \"en\"", "XeTeXlinebreaklocale"),
+            ('\\XeTeXinputencoding "utf-8"', "XeTeXinputencoding"),
+            ('\\XeTeXdefaultencoding "utf-8"', "XeTeXdefaultencoding"),
+            ('\\XeTeXlinebreaklocale "en"', "XeTeXlinebreaklocale"),
         ],
     )
     def test_xelatex_marker_detected(self, snippet: str, marker_desc: str) -> None:
@@ -238,10 +237,7 @@ class TestConflictingMarkers:
 
     def test_conflicting_markers_evidence_combined(self) -> None:
         preamble = (
-            "\\documentclass{article}\n"
-            "\\RequireXeTeX\n"
-            "\\RequireLuaTeX\n"
-            "\\begin{document}"
+            "\\documentclass{article}\n" "\\RequireXeTeX\n" "\\RequireLuaTeX\n" "\\begin{document}"
         )
         inputs = _inputs(preamble=preamble)
         decision = detect_engine(inputs, default_config())

@@ -129,7 +129,6 @@ def test_install_publishes_a_verifiable_snapshot(tmp_path: Path) -> None:
     assert (tmp_path / ".ktisma" / "tex-current").read_text().strip() == installed.record_digest
 
 
-
 def test_install_writes_its_state_in_the_configured_folder(tmp_path: Path) -> None:
     services = _services([_dependency()], state_dir=".cache/ktisma")
 
@@ -140,9 +139,10 @@ def test_install_writes_its_state_in_the_configured_folder(tmp_path: Path) -> No
     assert installed.exit_code == ExitCode.SUCCESS
     assert checked.exit_code == ExitCode.SUCCESS
     assert (state / "tex-current").read_text().strip() == installed.record_digest
-    assert installed.texmf_root == (
-        state / "tex-snapshots" / installed.record_digest / "texmf"
-    ).resolve()
+    assert (
+        installed.texmf_root
+        == (state / "tex-snapshots" / installed.record_digest / "texmf").resolve()
+    )
     assert not (state / "tex-install.lock").exists()
     assert not (tmp_path / ".ktisma").exists()
 
@@ -168,6 +168,7 @@ def test_snapshot_left_in_the_former_folder_is_kept_and_reported(tmp_path: Path)
 
     assert relocated.exit_code == ExitCode.SUCCESS
     assert relocated.record_digest == installed.record_digest
+
 
 def test_install_reuses_an_unchanged_snapshot(tmp_path: Path) -> None:
     services = _services([_dependency()])

@@ -62,7 +62,8 @@ def execute_doctor(
                 level=DiagnosticLevel.ERROR,
                 component="doctor",
                 code="python-version",
-                message=python_check.message or "Python version does not meet minimum requirements.",
+                message=python_check.message
+                or "Python version does not meet minimum requirements.",
             )
         )
 

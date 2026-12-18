@@ -10,7 +10,13 @@ from typing import Mapping, Optional
 
 from ..domain.build_dir import BuildDirPlan, plan_build_dir
 from ..domain.config import VALID_ENGINES, CleanupPolicy, ConfigLayer, ResolvedConfig, VariantConfig
-from ..domain.context import BuildRequest, SourceContext, SourceInputs, VariantSpec, is_valid_variant_name
+from ..domain.context import (
+    BuildRequest,
+    SourceContext,
+    SourceInputs,
+    VariantSpec,
+    is_valid_variant_name,
+)
 from ..domain.diagnostics import Diagnostic, DiagnosticLevel
 from ..domain.engine import EngineDecision, EngineRule, detect_engine
 from ..domain.errors import ConfigError, LockContention
@@ -408,9 +414,7 @@ def _resolve_variant(request: BuildRequest, config: ResolvedConfig) -> Optional[
     variant_config = config.variants.get(request.variant)
     if variant_config is None:
         available = ", ".join(sorted(config.variants.keys())) if config.variants else "none"
-        raise ConfigError(
-            f"Unknown variant '{request.variant}'; available: {available}."
-        )
+        raise ConfigError(f"Unknown variant '{request.variant}'; available: {available}.")
     return _variant_spec_from_config(request.variant, variant_config)
 
 
@@ -501,11 +505,7 @@ def _finalize_route_decision(
     if request.output_path_override is not None:
         return base_route
 
-    if (
-        variant is not None
-        and variant.output_override
-        and request.output_dir_override is None
-    ):
+    if variant is not None and variant.output_override and request.output_dir_override is None:
         destination = _resolve_output_override(
             ctx=ctx,
             raw_output=variant.output_override,
@@ -522,11 +522,13 @@ def _finalize_route_decision(
                 component=diag.component,
                 code=diag.code,
                 message=(
-                    f"No routing rule or convention matched; placing output beside source file: "
-                    f"{destination}"
-                )
-                if diag.code == "fallback-routing"
-                else diag.message,
+                    (
+                        f"No routing rule or convention matched; placing output beside source file: "
+                        f"{destination}"
+                    )
+                    if diag.code == "fallback-routing"
+                    else diag.message
+                ),
                 evidence=diag.evidence,
             )
             for diag in diagnostics

@@ -9,7 +9,6 @@ import pytest
 from ktisma.adapters.log import format_diagnostics, _level_prefix
 from ktisma.domain.diagnostics import Diagnostic, DiagnosticLevel
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -81,7 +80,7 @@ class TestLevelPrefix:
         mock_sys.stderr.isatty.return_value = True
         result = _level_prefix(DiagnosticLevel.INFO, use_color=True)
         assert "\033[36m" in result  # cyan
-        assert "\033[0m" in result   # reset
+        assert "\033[0m" in result  # reset
         assert "info" in result
 
     @patch("ktisma.adapters.log.sys")
@@ -139,9 +138,7 @@ class TestFormatDiagnostics:
         assert "  - found xelatex directive" in result
 
     def test_multiple_diagnostics(self, info_diagnostic, error_diagnostic):
-        result = format_diagnostics(
-            [info_diagnostic, error_diagnostic], use_color=False
-        )
+        result = format_diagnostics([info_diagnostic, error_diagnostic], use_color=False)
         lines = result.split("\n")
         # At least one line per diagnostic
         assert len(lines) >= 2

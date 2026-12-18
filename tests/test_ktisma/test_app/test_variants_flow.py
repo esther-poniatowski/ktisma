@@ -34,7 +34,9 @@ def _make_services(*, layers: list[ConfigLayer] | None = None) -> BuildServices:
     )
 
 
-def test_execute_variants_preserves_structured_variant_metadata(monkeypatch, tmp_path: Path) -> None:
+def test_execute_variants_preserves_structured_variant_metadata(
+    monkeypatch, tmp_path: Path
+) -> None:
     config_layer = ConfigLayer(
         data={
             "_schema": "ktisma:configuration@1",
@@ -45,7 +47,7 @@ def test_execute_variants_preserves_structured_variant_metadata(monkeypatch, tmp
                     "output": "variant-output/",
                     "filename_suffix": "_review",
                 }
-            }
+            },
         },
         source=tmp_path / "ktisma.toml",
         label="test config",

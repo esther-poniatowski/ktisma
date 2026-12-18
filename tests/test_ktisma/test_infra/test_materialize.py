@@ -34,9 +34,7 @@ class TestBasicMaterialize:
         assert dest.exists()
         assert dest.read_bytes() == b"%PDF-1.4 fake pdf content"
 
-    def test_source_file_preserved(
-        self, tmp_path: Path, materializer: FileMaterializer
-    ) -> None:
+    def test_source_file_preserved(self, tmp_path: Path, materializer: FileMaterializer) -> None:
         """Materialization is a copy, not a move."""
         src = tmp_path / "paper.pdf"
         src.write_bytes(b"PDF data")
@@ -47,9 +45,7 @@ class TestBasicMaterialize:
         assert src.exists()
         assert dest.exists()
 
-    def test_content_integrity(
-        self, tmp_path: Path, materializer: FileMaterializer
-    ) -> None:
+    def test_content_integrity(self, tmp_path: Path, materializer: FileMaterializer) -> None:
         """The destination file has the exact same content as the source."""
         content = os.urandom(4096)
         src = tmp_path / "artifact.pdf"
@@ -76,9 +72,7 @@ class TestCreateParentDirs:
         materializer.materialize(src, dest)
         assert dest.exists()
 
-    def test_existing_parent_dirs_ok(
-        self, tmp_path: Path, materializer: FileMaterializer
-    ) -> None:
+    def test_existing_parent_dirs_ok(self, tmp_path: Path, materializer: FileMaterializer) -> None:
         src = tmp_path / "paper.pdf"
         src.write_bytes(b"content")
         dest_dir = tmp_path / "output"
@@ -201,9 +195,7 @@ class TestEdgeCases:
         materializer.materialize(src, dest)
         assert dest.read_bytes() == b"content"
 
-    def test_large_file(
-        self, tmp_path: Path, materializer: FileMaterializer
-    ) -> None:
+    def test_large_file(self, tmp_path: Path, materializer: FileMaterializer) -> None:
         """Test with a larger file (1MB) to exercise the copy path."""
         content = os.urandom(1024 * 1024)
         src = tmp_path / "large.pdf"

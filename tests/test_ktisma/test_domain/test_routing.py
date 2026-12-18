@@ -21,7 +21,6 @@ from ktisma.domain.routing import (
     resolve_route,
 )
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -63,7 +62,9 @@ def _cfg(
             output_suffix=output_suffix,
             preserve_relative=preserve_relative,
             collapse_entrypoint_names=collapse_entrypoint_names,
-            entrypoint_names=entrypoint_names if entrypoint_names is not None else ["main", "index"],
+            entrypoint_names=(
+                entrypoint_names if entrypoint_names is not None else ["main", "index"]
+            ),
             default_filename_suffix=base.routing.default_filename_suffix,
             variant_filename_suffix=base.routing.variant_filename_suffix,
         ),
@@ -81,7 +82,9 @@ def _cfg(
 class TestCLIOverride:
     def test_cli_output_file_override_wins(self) -> None:
         ctx = _ctx()
-        decision = resolve_route(ctx, _inputs(), default_config(), output_path_override=Path("/out/custom.pdf"))
+        decision = resolve_route(
+            ctx, _inputs(), default_config(), output_path_override=Path("/out/custom.pdf")
+        )
         assert decision.destination == Path("/out/custom.pdf")
         assert decision.matched_rule == "--output"
         assert decision.fallback is False
@@ -95,7 +98,9 @@ class TestCLIOverride:
 
     def test_cli_override_uses_source_stem(self) -> None:
         ctx = _ctx(source="project-tex/thesis.tex")
-        decision = resolve_route(ctx, _inputs(), default_config(), output_dir_override=Path("/build"))
+        decision = resolve_route(
+            ctx, _inputs(), default_config(), output_dir_override=Path("/build")
+        )
         assert decision.destination == Path("/build/thesis.pdf")
 
     def test_cli_override_ignores_config_routes(self) -> None:
@@ -246,10 +251,12 @@ class TestSpecificityScore:
 
 class TestAmbiguousRoutes:
     def test_equal_specificity_same_destination_no_warning(self) -> None:
-        cfg = _cfg(routes={
-            "project-tex/*.tex": "output/",
-            "project-tex/?.tex": "output/",
-        })
+        cfg = _cfg(
+            routes={
+                "project-tex/*.tex": "output/",
+                "project-tex/?.tex": "output/",
+            }
+        )
         ctx = _ctx(source="project-tex/a.tex")
         decision = resolve_route(ctx, _inputs(), cfg)
         # Same destination -> no ambiguous warning
@@ -257,10 +264,12 @@ class TestAmbiguousRoutes:
         assert warning_diags == []
 
     def test_equal_specificity_different_destinations_warns(self) -> None:
-        cfg = _cfg(routes={
-            "project-tex/*.tex": "output_a/",
-            "project-tex/?.tex": "output_b/",
-        })
+        cfg = _cfg(
+            routes={
+                "project-tex/*.tex": "output_a/",
+                "project-tex/?.tex": "output_b/",
+            }
+        )
         ctx = _ctx(source="project-tex/a.tex")
         decision = resolve_route(ctx, _inputs(), cfg)
         warning_diags = [d for d in decision.diagnostics if d.code == "ambiguous-route"]
@@ -622,5 +631,7 @@ class TestPlaceholderExpansion:
 
     def test_unresolved_route_target_is_an_error(self) -> None:
         cfg = _placeholder_cfg(routes={"project-tex/main.tex": "/out/{artifact}.pdf"})
-        decision = resolve_route(ctx=_ctx(source="project-tex/main.tex"), source_inputs=_inputs(), config=cfg)
+        decision = resolve_route(
+            ctx=_ctx(source="project-tex/main.tex"), source_inputs=_inputs(), config=cfg
+        )
         assert [d.code for d in decision.diagnostics] == ["unresolved-placeholder"]

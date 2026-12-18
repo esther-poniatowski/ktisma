@@ -9,7 +9,6 @@ from ktisma.adapters.vscode import (
     format_latex_workshop_snippet,
 )
 
-
 # ---------------------------------------------------------------------------
 # generate_latex_workshop_config
 # ---------------------------------------------------------------------------

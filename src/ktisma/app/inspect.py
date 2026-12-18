@@ -24,9 +24,7 @@ def inspect_engine(
     source_inputs = source_reader.read_source(ctx.source_file)
 
     if request.engine_override:
-        return EngineDecision(
-            engine=request.engine_override, evidence=["--engine CLI override"]
-        )
+        return EngineDecision(engine=request.engine_override, evidence=["--engine CLI override"])
 
     return detect_engine(source_inputs, config, custom_rules=engine_rules)
 

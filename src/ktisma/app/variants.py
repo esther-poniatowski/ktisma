@@ -40,9 +40,7 @@ def execute_variants(
     diagnostics: list[Diagnostic] = []
 
     # Load config to get variant definitions
-    config, _ = load_resolved_config(
-        ctx.workspace_root, ctx.source_dir, services.config_loader
-    )
+    config, _ = load_resolved_config(ctx.workspace_root, ctx.source_dir, services.config_loader)
 
     if not config.variants and not request.include_default:
         diagnostics.append(

@@ -73,7 +73,6 @@ def test_clean_refuses_a_folder_of_the_state_directory(tmp_path: Path) -> None:
     assert snapshots.is_dir()
 
 
-
 def test_clean_refuses_a_folder_of_the_configured_state_directory(tmp_path: Path) -> None:
     """A state folder named like a build parent, `.ktisma-state/`, is still not a build folder."""
     staging = tmp_path / ".ktisma-state" / "tex-staging"
@@ -120,6 +119,7 @@ def test_clean_of_a_folder_resolves_the_root_of_that_folder(tmp_path: Path, monk
 
     assert result.exit_code == ExitCode.CONFIG_ERROR
     assert staging.is_dir()
+
 
 def test_clean_without_root_reads_the_configuration_resolved_as_build_does(
     tmp_path: Path, monkeypatch

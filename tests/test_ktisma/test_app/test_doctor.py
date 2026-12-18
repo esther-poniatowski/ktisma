@@ -13,7 +13,6 @@ from ktisma.domain.config import ConfigLayer
 from ktisma.domain.diagnostics import DiagnosticLevel
 from ktisma.domain.exit_codes import ExitCode
 
-
 # ===========================================================================
 # Fake implementations
 # ===========================================================================
@@ -57,9 +56,7 @@ class FakePrerequisiteProbe:
     def check_engine(self, engine: str) -> PrerequisiteCheck:
         if engine in self._engines:
             return self._engines[engine]
-        return PrerequisiteCheck(
-            name=engine, available=True, version="1.0", message=""
-        )
+        return PrerequisiteCheck(name=engine, available=True, version="1.0", message="")
 
     def check_python_version(self) -> PrerequisiteCheck:
         return self._python
@@ -314,15 +311,11 @@ class TestMissingEngine:
 class TestMultipleFailures:
     def test_multiple_failures_all_reported(self) -> None:
         probe = FakePrerequisiteProbe(
-            latexmk=PrerequisiteCheck(
-                name="latexmk", available=False, message="not found"
-            ),
+            latexmk=PrerequisiteCheck(name="latexmk", available=False, message="not found"),
             python=PrerequisiteCheck(
                 name="python", available=False, version="3.8", message="too old"
             ),
-            toml=PrerequisiteCheck(
-                name="toml", available=False, message="missing"
-            ),
+            toml=PrerequisiteCheck(name="toml", available=False, message="missing"),
         )
         result = execute_doctor(
             workspace_root=None,
@@ -338,12 +331,8 @@ class TestMultipleFailures:
     def test_multiple_failures_checks_count(self) -> None:
         """Even with failures, all checks are still run and recorded."""
         probe = FakePrerequisiteProbe(
-            latexmk=PrerequisiteCheck(
-                name="latexmk", available=False, message="not found"
-            ),
-            toml=PrerequisiteCheck(
-                name="toml", available=False, message="missing"
-            ),
+            latexmk=PrerequisiteCheck(name="latexmk", available=False, message="not found"),
+            toml=PrerequisiteCheck(name="toml", available=False, message="missing"),
         )
         result = execute_doctor(
             workspace_root=None,
@@ -421,9 +410,7 @@ class TestEngineChecksFromConfig:
         class TrackingProbe(FakePrerequisiteProbe):
             def check_engine(self, engine: str) -> PrerequisiteCheck:
                 engines_checked.append(engine)
-                return PrerequisiteCheck(
-                    name=engine, available=True, version="1.0", message=""
-                )
+                return PrerequisiteCheck(name=engine, available=True, version="1.0", message="")
 
         result = execute_doctor(
             workspace_root=tmp_path,
@@ -442,9 +429,7 @@ class TestEngineChecksFromConfig:
         class TrackingProbe(FakePrerequisiteProbe):
             def check_engine(self, engine: str) -> PrerequisiteCheck:
                 engines_checked.append(engine)
-                return PrerequisiteCheck(
-                    name=engine, available=True, version="1.0", message=""
-                )
+                return PrerequisiteCheck(name=engine, available=True, version="1.0", message="")
 
         result = execute_doctor(
             workspace_root=None,

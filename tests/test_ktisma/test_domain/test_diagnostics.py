@@ -6,7 +6,6 @@ import pytest
 
 from ktisma.domain.diagnostics import Diagnostic, DiagnosticLevel
 
-
 # ---------------------------------------------------------------------------
 # DiagnosticLevel basics
 # ---------------------------------------------------------------------------

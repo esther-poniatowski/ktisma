@@ -75,9 +75,7 @@ class FileLockManager:
             try:
                 lock_file.unlink()
             except OSError:
-                raise LockContention(
-                    f"Empty lock file at {lock_file} but could not remove it."
-                )
+                raise LockContention(f"Empty lock file at {lock_file} but could not remove it.")
             try:
                 fd = os.open(str(lock_file), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 try:
@@ -107,9 +105,7 @@ class FileLockManager:
             try:
                 lock_file.unlink()
             except OSError:
-                raise LockContention(
-                    f"Stale lock detected at {lock_file} but could not remove it."
-                )
+                raise LockContention(f"Stale lock detected at {lock_file} but could not remove it.")
 
             # Retry acquisition
             try:

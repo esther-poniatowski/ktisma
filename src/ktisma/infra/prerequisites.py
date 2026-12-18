@@ -104,9 +104,7 @@ class SystemPrerequisiteProbe:
 def _get_command_version(args: list[str]) -> Optional[str]:
     """Try to get a version string from a command."""
     try:
-        result = subprocess.run(
-            args, capture_output=True, text=True, timeout=10
-        )
+        result = subprocess.run(args, capture_output=True, text=True, timeout=10)
         output = result.stdout.strip() or result.stderr.strip()
         if output:
             first_line = output.split("\n")[0]

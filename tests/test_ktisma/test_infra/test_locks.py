@@ -26,9 +26,7 @@ def lock_mgr() -> FileLockManager:
 
 
 class TestAcquire:
-    def test_creates_lock_file(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_creates_lock_file(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         lock_file = tmp_path / "build" / ".ktisma.lock"
         source = tmp_path / "doc.tex"
         lock_mgr.acquire(lock_file, source, "build")
@@ -47,26 +45,20 @@ class TestAcquire:
         assert data["mode"] == "build"
         assert "created" in data
 
-    def test_creates_parent_directories(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_creates_parent_directories(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         lock_file = tmp_path / "deep" / "nested" / "dir" / ".ktisma.lock"
         source = tmp_path / "doc.tex"
         lock_mgr.acquire(lock_file, source, "build")
         assert lock_file.exists()
 
-    def test_mode_stored_in_lock(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_mode_stored_in_lock(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         lock_file = tmp_path / ".ktisma.lock"
         source = tmp_path / "doc.tex"
         lock_mgr.acquire(lock_file, source, "watch")
         data = json.loads(lock_file.read_text())
         assert data["mode"] == "watch"
 
-    def test_timestamp_is_recent(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_timestamp_is_recent(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         lock_file = tmp_path / ".ktisma.lock"
         source = tmp_path / "doc.tex"
         before = time.time()
@@ -82,9 +74,7 @@ class TestAcquire:
 
 
 class TestRelease:
-    def test_release_removes_lock_file(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_release_removes_lock_file(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         lock_file = tmp_path / ".ktisma.lock"
         source = tmp_path / "doc.tex"
         lock_mgr.acquire(lock_file, source, "build")
@@ -92,16 +82,12 @@ class TestRelease:
         lock_mgr.release(lock_file)
         assert not lock_file.exists()
 
-    def test_release_nonexistent_is_safe(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_release_nonexistent_is_safe(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         lock_file = tmp_path / "no_such_lock"
         # Should not raise
         lock_mgr.release(lock_file)
 
-    def test_release_twice_is_safe(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_release_twice_is_safe(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         lock_file = tmp_path / ".ktisma.lock"
         source = tmp_path / "doc.tex"
         lock_mgr.acquire(lock_file, source, "build")
@@ -173,9 +159,7 @@ class TestStaleLockRecovery:
 
 
 class TestLiveContention:
-    def test_live_lock_same_host_raises(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_live_lock_same_host_raises(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         """A lock from the same host with a live PID should raise LockContention."""
         lock_file = tmp_path / ".ktisma.lock"
         source = tmp_path / "doc.tex"
@@ -249,7 +233,10 @@ class TestLiveContention:
 
         with pytest.raises(LockContention) as exc_info:
             lock_mgr.acquire(lock_file, source, "build")
-        assert "cannot be read" in str(exc_info.value).lower() or "remove" in str(exc_info.value).lower()
+        assert (
+            "cannot be read" in str(exc_info.value).lower()
+            or "remove" in str(exc_info.value).lower()
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -344,9 +331,7 @@ class TestMockedScenarios:
 
 
 class TestAcquireReleaseCycle:
-    def test_acquire_release_reacquire(
-        self, tmp_path: Path, lock_mgr: FileLockManager
-    ) -> None:
+    def test_acquire_release_reacquire(self, tmp_path: Path, lock_mgr: FileLockManager) -> None:
         """After release, the same lock can be re-acquired."""
         lock_file = tmp_path / ".ktisma.lock"
         source = tmp_path / "doc.tex"
