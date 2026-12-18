@@ -7,10 +7,10 @@ dependencies:
   - types-pyyaml
   - pyyaml
   # Development tools
-  - black
-  - mypy
+  - black==26.10.1
+  - mypy==2.4.1
   - mypy_extensions
-  - pylint
+  - pylint==4.1.3
   - pyright
   # Testing
   - pytest

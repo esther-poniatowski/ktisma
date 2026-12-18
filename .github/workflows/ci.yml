@@ -23,7 +23,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install $(grep -oE 'git\+https://[^ ]+' environment.yml)
           pip install -e .
-          pip install black pylint mypy pytest pytest-cov types-PyYAML
+          # environment.yml pins the checkers; pip and conda both read the form `name==version`.
+          pip install $(grep -oE '(black|pylint|mypy)==[0-9.]+' environment.yml)
+          pip install pytest pytest-cov types-PyYAML
       - name: Check formatting (black)
         run: black --check --config config/tools/black.toml src/ tests/
       - name: Run linter (pylint)
