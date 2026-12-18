@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -11,7 +12,14 @@ from ..domain.errors import KtismaError
 from ..domain.exit_codes import ExitCode
 from ..domain.routing import RouteResolver
 from .build import BuildResult, execute_build
-from .protocols import BuildServices, SourceReader
+from .configuration import load_resolved_config
+from .protocols import BuildServices
+
+# Matches a document class declared outside a comment. A `%` that no backslash escapes starts a
+# comment, so only plain characters and escaped characters may precede the command on its line.
+_DOCUMENT_CLASS_RE = re.compile(
+    r"^(?:[^%\\\n]|\\.)*?\\document(?:class|style)(?![A-Za-z])", re.MULTILINE
+)
 
 
 @dataclass(frozen=True)
@@ -29,9 +37,13 @@ def execute_batch(
     route_resolvers: Optional[list[RouteResolver]] = None,
     engine_rules: Optional[list[EngineRule]] = None,
 ) -> BatchResult:
-    """Build all .tex files in a directory.
+    """Build the entrypoint .tex files of a directory tree.
 
-    Composes the same build use-case for each source file.
+    An entrypoint declares a document class in its preamble, or bears one of the names that
+    ``routing.entrypoint_names`` holds in the configuration of its folder. A diagnostic lists the
+    other .tex files directly inside the directory.
+
+    Composes the same build use-case for each entrypoint.
     batch --watch is unsupported in v1 and rejected explicitly.
     """
     diagnostics: list[Diagnostic] = []
@@ -58,11 +70,8 @@ def execute_batch(
         )
         return BatchResult(exit_code=ExitCode.CONFIG_ERROR, diagnostics=diagnostics)
 
-    tex_candidates = services.workspace_ops.glob_files(source_dir, "**/*.tex")
-    tex_files = [
-        p for p in tex_candidates
-        if _is_batch_entrypoint(source_dir, p, services.source_reader)
-    ]
+    tex_files, selection_diagnostics = _select_entrypoints(source_dir, workspace_root, services)
+    diagnostics.extend(selection_diagnostics)
     if not tex_files:
         diagnostics.append(
             Diagnostic(
@@ -72,10 +81,9 @@ def execute_batch(
                 message=f"No batch-buildable .tex entrypoints found in {source_dir}.",
             )
         )
-        return BatchResult(exit_code=ExitCode.SUCCESS, diagnostics=diagnostics)
 
     results: list[tuple[Path, BuildResult]] = []
-    any_failure = False
+    any_failure = any(d.level == DiagnosticLevel.ERROR for d in selection_diagnostics)
 
     for tex_file in tex_files:
         ctx = SourceContext(
@@ -120,14 +128,68 @@ def execute_batch(
     return BatchResult(exit_code=exit_code, results=results, diagnostics=diagnostics)
 
 
-def _is_batch_entrypoint(
-    batch_root: Path,
-    tex_file: Path,
-    source_reader: SourceReader,
-) -> bool:
-    if tex_file.parent == batch_root:
-        return True
-    if tex_file.stem in {"main", "index"}:
-        return True
-    preamble = source_reader.read_source(tex_file).preamble
-    return "\\documentclass" in preamble or "\\documentstyle" in preamble
+def _select_entrypoints(
+    source_dir: Path,
+    workspace_root: Path,
+    services: BuildServices,
+) -> tuple[list[Path], list[Diagnostic]]:
+    """Return the files that batch builds, and the diagnostics of the selection.
+
+    A file that cannot be read and a folder whose configuration is invalid each give an error
+    diagnostic, and the selection continues with the other files.
+    """
+    candidates = services.workspace_ops.glob_files(source_dir, "**/*.tex")
+    diagnostics: list[Diagnostic] = []
+    selected: set[Path] = set()
+    without_class: dict[Path, list[Path]] = {}
+
+    for tex_file in candidates:
+        try:
+            preamble = services.source_reader.read_source(tex_file).preamble
+        except OSError as exc:
+            diagnostics.append(_selection_failure(tex_file, exc))
+            continue
+        if _DOCUMENT_CLASS_RE.search(preamble):
+            selected.add(tex_file)
+        else:
+            without_class.setdefault(tex_file.parent, []).append(tex_file)
+
+    for folder, tex_files in without_class.items():
+        try:
+            config, _ = load_resolved_config(workspace_root, folder, services.config_loader)
+        except KtismaError as exc:
+            diagnostics.extend(exc.diagnostics)
+            diagnostics.append(_selection_failure(folder, exc))
+            continue
+        named = [p for p in tex_files if p.stem in config.routing.entrypoint_names]
+        selected.update(named)
+        left_out = [p for p in tex_files if p not in named]
+        if folder == source_dir and left_out:
+            diagnostics.append(_left_out_files(source_dir, left_out))
+
+    return [p for p in candidates if p in selected], diagnostics
+
+
+def _selection_failure(path: Path, exc: Exception) -> Diagnostic:
+    """Report a file or a folder whose entrypoints cannot be determined."""
+    return Diagnostic(
+        level=DiagnosticLevel.ERROR,
+        component="batch",
+        code="selection-failed",
+        message=f"Selection of the entrypoints failed for {path}: {exc}",
+    )
+
+
+def _left_out_files(source_dir: Path, left_out: list[Path]) -> Diagnostic:
+    """List the files directly inside the batch directory that are not entrypoints."""
+    return Diagnostic(
+        level=DiagnosticLevel.WARNING,
+        component="batch",
+        code="files-left-out",
+        message=(
+            f"Files of {source_dir} left out of the batch: each one declares no document class, "
+            "and 'routing.entrypoint_names' does not hold its name. To build one of them, add its "
+            "name without the extension to 'routing.entrypoint_names' in ktisma.toml."
+        ),
+        evidence=[p.name for p in left_out],
+    )

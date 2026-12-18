@@ -164,8 +164,10 @@ def _build_parser() -> argparse.ArgumentParser:
     doctor_parser.set_defaults(func=_cmd_doctor)
 
     # --- batch ---
-    batch_parser = subparsers.add_parser("batch", help="Build all .tex files in a directory")
-    batch_parser.add_argument("source_dir", type=Path, help="Directory containing .tex files")
+    batch_parser = subparsers.add_parser(
+        "batch", help="Build the entrypoint .tex files of a directory tree"
+    )
+    batch_parser.add_argument("source_dir", type=Path, help="Directory searched recursively")
     _add_location_options(batch_parser)
     batch_parser.add_argument("--engine", help="Override engine")
     batch_parser.add_argument("--watch", action="store_true")

@@ -209,7 +209,7 @@ Human-readable output displays a status table with `[ok]` or `[MISSING]` for eac
 
 ### `batch`
 
-Build batch-entrypoint `.tex` files in a directory tree.
+Build the entrypoint `.tex` files of a directory tree.
 
 ```bash
 ktisma batch <source-dir> [options]
@@ -224,10 +224,24 @@ ktisma batch <source-dir> [options]
 | `--watch` | **Rejected** in v1 (batch watch mode is not supported) |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
 
-Ktisma searches recursively, collecting `.tex` files directly inside `source_dir` plus nested
-entrypoints (`main.tex`, `index.tex`, or files containing a document preamble). Fragment files
-without a preamble are skipped. If any build fails, the batch continues and returns
-`COMPILATION_FAILURE` as the aggregate exit code.
+Ktisma searches `source_dir` recursively. A `.tex` file is an entrypoint when it meets one of two
+conditions, at any depth:
+
+- its preamble declares a document class with `\documentclass` or `\documentstyle`, outside a
+  comment;
+- its name without the extension belongs to
+  [`routing.entrypoint_names`](configuration.md#routing), in the configuration that applies to the
+  folder of the file.
+
+`batch` leaves out every other file. The warning `files-left-out` lists the files left out directly
+inside `source_dir`. No message lists the files left out in subfolders.
+
+A document can load its class from another file, for instance through `\input{preamble}`. Ktisma
+does not follow `\input`, so `batch` leaves out such a document. To build it, add its name to
+`routing.entrypoint_names`.
+
+If a build fails, or if Ktisma cannot read a file or the configuration of a folder, the batch
+continues and returns `COMPILATION_FAILURE` as the aggregate exit code.
 
 ### `variants`
 

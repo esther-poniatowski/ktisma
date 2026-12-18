@@ -91,7 +91,8 @@ collapse_entrypoint_names = true
 entrypoint_names = ["main", "index", "document"]
 ```
 
-See [Routing: Entrypoint Collapse](routing.md#entrypoint-collapse) for details.
+The same list selects the files that `ktisma batch` builds without a document class. See
+[Routing: Entrypoint Collapse](routing.md#entrypoint-collapse) for details.
 
 ## Projects Without the Suffix Convention
 

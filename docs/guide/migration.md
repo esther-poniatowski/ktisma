@@ -11,7 +11,7 @@ This guide walks through replacing a manual `.latexmkrc` + helper script setup w
 | `$success_cmd` post-processing | Built-in cleanup and output routing | No shell glue needed |
 | `.latexmk_build/` | `.ktisma_build/` | Per-job build directories with lockfiles |
 | Manual `mkdir -p` + `latexmk` in editor config | Single `ktisma build` call | Editor recipe calls ktisma directly |
-| `compile-batch-to-pdfs.sh` | `ktisma batch` | Builds all `.tex` files in a directory |
+| `compile-batch-to-pdfs.sh` | `ktisma batch` | Builds the entrypoint `.tex` files of a directory tree |
 | `compile-dual-versions.sh` | `ktisma variants` / `ktisma build --variant` | Variant compilation via config |
 
 ## Step-by-Step Migration

@@ -102,6 +102,21 @@ below loses its former name in this release, without an alias, a fallback or a w
   `--force` is given; it skipped the wrapper silently. The wrapper sets `KTISMA_ROOT`. A wrapper
   written by an earlier release sets `KTISMA_WORKSPACE_ROOT`, which Ktisma now ignores: rerun
   `ktisma init --force`, or replace the variable in that script by hand.
+- **Breaking:** `ktisma batch` no longer builds every `.tex` file that lies directly inside the
+  folder. At any depth, it builds a file that declares a document class, or whose name belongs to
+  `routing.entrypoint_names`. A document whose class is declared by an input file was built when it
+  lay directly inside the folder, and is now left out: add its name to `routing.entrypoint_names`.
+  The warning `files-left-out` lists each file left out directly inside the folder.
+- **Breaking:** `ktisma batch` reads the names of entrypoint files from `routing.entrypoint_names`,
+  in the configuration that applies to the folder of each file. The names `main` and `index` were
+  fixed in the code. If a configuration sets other names, such as `["document"]`, then `batch` leaves
+  out each `main.tex` that declares no document class. Add `main` to the array to build these files.
+  In a subfolder, `batch` leaves them out without a message.
+- `ktisma batch` ignores `\documentclass` and `\documentstyle` behind a comment sign. A fragment that
+  mentions a class in a comment was built as a document.
+- The diagnostic `selection-failed` of `ktisma batch` names each unreadable file and each folder
+  with an invalid configuration. The command still builds the other files, and returns
+  `COMPILATION_FAILURE`.
 
 ### Changed (samples)
 

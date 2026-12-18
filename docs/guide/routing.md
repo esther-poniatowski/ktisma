@@ -165,6 +165,10 @@ With this configuration:
 Collapse only applies to files whose stem matches one of the `entrypoint_names`. Other files
 preserve the full relative path.
 
+The key `entrypoint_names` also selects files for [`ktisma batch`](cli-reference.md#batch), whether
+or not `collapse_entrypoint_names` is enabled. Therefore, a name added for `batch` also collapses
+the route of each file that bears it when the collapse is enabled.
+
 ## Safe Fallback
 
 If no explicit rule or convention applies:

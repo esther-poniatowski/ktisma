@@ -51,7 +51,7 @@ interfaces. Application modules never import concrete infrastructure modules dir
 | `inspect.py` | Read-only engine and route inspection (reuses config/detection path, stops before compilation) |
 | `clean.py` | Build artifact removal for source files or build directories |
 | `doctor.py` | Prerequisite verification: latexmk, engines, Python version, TOML support, config validation |
-| `batch.py` | Build all `.tex` files in a directory (sequential, shared infrastructure) |
+| `batch.py` | Select and build the entrypoint `.tex` files of a directory tree (sequential, shared infrastructure) |
 | `variants.py` | Build all configured variants of a single source file |
 | `tex_dependencies.py` | Install, verify, and inspect managed TeX dependency snapshots |
 

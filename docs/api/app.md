@@ -237,9 +237,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 ### ktisma.app.batch.execute_batch(source_dir, workspace_root, request, services, route_resolvers=None, engine_rules=None)
 
-Build all .tex files in a directory.
+Build the entrypoint .tex files of a directory tree.
 
-Composes the same build use-case for each source file.
+An entrypoint declares a document class in its preamble, or bears one of the names that
+`routing.entrypoint_names` holds in the configuration of its folder. A diagnostic lists the
+other .tex files directly inside the directory.
+
+Composes the same build use-case for each entrypoint.
 batch –watch is unsupported in v1 and rejected explicitly.
 
 <a id="module-ktisma.app.variants"></a>
