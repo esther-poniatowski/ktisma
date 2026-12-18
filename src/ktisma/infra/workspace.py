@@ -16,6 +16,7 @@ def resolve_workspace_root(
     """Resolve the workspace root through Hodegos, stopping at the first answer.
 
     Resolution order:
+
     1. ``--root`` (CLI option), relative to the current folder
     2. ``KTISMA_ROOT`` environment variable, when set and not empty
     3. Outermost folder, from the start folder upward, that holds ``ktisma.toml`` at one of the

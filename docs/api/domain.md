@@ -11,11 +11,15 @@ selection, routing, and error vocabulary. No I/O.
 
 ## Build directories
 
+Location of the files of one build, below the folder of its source.
+
 <a id="ktisma.domain.build_dir.BuildDirPlan"></a>
 
-### *class* ktisma.domain.build_dir.BuildDirPlan(build_dir: 'Path', expected_pdf: 'Path', lock_file: 'Path', metadata_file: 'Path', source_stem: 'str', variant: 'Optional[VariantSpec]' = None)
+### *class* ktisma.domain.build_dir.BuildDirPlan(build_dir, expected_pdf, lock_file, metadata_file, source_stem, variant=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Paths of one build directory: the compiled PDF, the lock and the metadata.
 
 <a id="ktisma.domain.build_dir.BuildDirPlan.build_dir"></a>
 
@@ -44,6 +48,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 <a id="ktisma.domain.build_dir.BuildDirPlan.to_dict"></a>
 
 #### to_dict()
+
+Return the JSON form of the plan, with the name of the variant when there is one.
 
 <a id="ktisma.domain.build_dir.plan_build_dir"></a>
 
@@ -105,6 +111,28 @@ Results obtained by evaluating one LaTeX log.
 
 Return whether the log satisfies the zero baseline.
 
+<a id="ktisma.domain.build_log.decode_build_log"></a>
+
+### ktisma.domain.build_log.decode_build_log(data)
+
+Decode the bytes of one LaTeX log, replacing each invalid UTF-8 sequence.
+
+A LaTeX log is not guaranteed to be valid UTF-8. pdfTeX wraps a log line after a fixed number
+of bytes, so it can split a multi-byte character across two lines, and it prints the glyphs of
+an 8-bit font encoding as raw bytes in box displays. Every pattern classified here is ASCII,
+and the decoder replaces only the maximal invalid subsequence with U+FFFD: every ASCII byte,
+line breaks included, decodes to itself. Classification and line splitting therefore match
+those of the raw bytes, and the valid UTF-8 text of a reported line stays readable. A Latin-1
+fallback would be lossless but would garble the valid text of a failing line, and would turn
+the byte 0x85 into U+0085, which `str.splitlines` treats as a line boundary.
+
+* **Parameters:**
+  **data** ([*bytes*](https://docs.python.org/3/builtins/stdtypes.html#bytes)) – Raw content of one LaTeX log.
+* **Returns:**
+  Text of the log, with U+FFFD in place of each invalid UTF-8 sequence.
+* **Return type:**
+  [str](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 <a id="ktisma.domain.build_log.evaluate_build_log"></a>
 
 ### ktisma.domain.build_log.evaluate_build_log(text, channels=())
@@ -125,11 +153,23 @@ Evaluate one log and retain the requested measurement-channel lines.
 
 ## Configuration
 
+Configuration of Ktisma: its keys, their validation, and the merge of its layers.
+
+A configuration is a stack of layers: the built-in defaults, the file of the workspace root,
+the file of each folder down to the source, and the options of the command line.
+merge_config_layers merges the layers, validate_config reports every invalid key or value, and
+resolve_config converts the validated table into typed values.
+
 <a id="ktisma.domain.config.CleanupPolicy"></a>
 
 ### *class* ktisma.domain.config.CleanupPolicy(\*values)
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
+
+Condition under which a build directory is removed after a build.
+
+`on_success` requires the compilation to succeed, and `on_output_success` also requires the
+PDF to reach its destination. No policy removes the directory of a failed compilation.
 
 <a id="ktisma.domain.config.CleanupPolicy.NEVER"></a>
 
@@ -149,9 +189,11 @@ Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
 <a id="ktisma.domain.config.ConfigLayer"></a>
 
-### *class* ktisma.domain.config.ConfigLayer(data: 'dict[str, Any]', source: 'Optional[Path]', label: 'str', base_dir: 'Optional[Path]' = None)
+### *class* ktisma.domain.config.ConfigLayer(data, source, label, base_dir=None, is_workspace_root=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One source of configuration values, before the merge.
 
 <a id="ktisma.domain.config.ConfigLayer.data"></a>
 
@@ -169,11 +211,17 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### base_dir *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
+<a id="ktisma.domain.config.ConfigLayer.is_workspace_root"></a>
+
+#### is_workspace_root *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
 <a id="ktisma.domain.config.BuildConfig"></a>
 
-### *class* ktisma.domain.config.BuildConfig(out_dir_name: 'str', cleanup: 'CleanupPolicy', synctex: 'bool')
+### *class* ktisma.domain.config.BuildConfig(out_dir_name, cleanup, synctex)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Values of the table `[build]`: the build directory, its cleanup, and SyncTeX.
 
 <a id="ktisma.domain.config.BuildConfig.out_dir_name"></a>
 
@@ -189,9 +237,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="ktisma.domain.config.EngineConfig"></a>
 
-### *class* ktisma.domain.config.EngineConfig(default: 'str', modern_default: 'str', strict_detection: 'bool')
+### *class* ktisma.domain.config.EngineConfig(default, modern_default, strict_detection)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Values of the table `[engines]`.
+
+`default` applies without a marker in the preamble, and `modern_default` when the markers
+fit both XeLaTeX and LuaLaTeX. `strict_detection` turns the latter case into an error.
 
 <a id="ktisma.domain.config.EngineConfig.default"></a>
 
@@ -207,9 +260,11 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="ktisma.domain.config.RoutingConfig"></a>
 
-### *class* ktisma.domain.config.RoutingConfig(source_suffix: 'str', output_suffix: 'str', preserve_relative: 'bool', collapse_entrypoint_names: 'bool', entrypoint_names: 'list[str]', default_filename_suffix: 'str', variant_filename_suffix: 'str', artifact_dirs: 'list[str]' = <factory>)
+### *class* ktisma.domain.config.RoutingConfig(source_suffix, output_suffix, preserve_relative, collapse_entrypoint_names, entrypoint_names, default_filename_suffix, variant_filename_suffix, artifact_dirs=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Values of the table `[routing]`, which derive a destination from the place of a source.
 
 <a id="ktisma.domain.config.RoutingConfig.source_suffix"></a>
 
@@ -245,9 +300,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="ktisma.domain.config.VariantConfig"></a>
 
-### *class* ktisma.domain.config.VariantConfig(payload: 'str' = '', engine: 'Optional[str]' = None, output: 'Optional[str]' = None, filename_suffix: 'Optional[str]' = None)
+### *class* ktisma.domain.config.VariantConfig(payload='', engine=None, output=None, filename_suffix=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One entry of the table `[variants]`.
+
+`payload` is the TeX code executed before the source. A field left at `None` leaves the
+choice to the source and to the tables `[engines]` and `[routing]`.
 
 <a id="ktisma.domain.config.VariantConfig.payload"></a>
 
@@ -265,11 +325,63 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### filename_suffix *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
-<a id="ktisma.domain.config.ResolvedConfig"></a>
+<a id="ktisma.domain.config.VariantConfig.to_spec"></a>
 
-### *class* ktisma.domain.config.ResolvedConfig(schema_version: 'int', build: 'BuildConfig', engines: 'EngineConfig', routing: 'RoutingConfig', routes: 'dict[str, str]' = <factory>, variants: 'dict[str, VariantConfig]' = <factory>, provenance: 'list[str]' = <factory>, placeholders: 'dict[str, str]' = <factory>)
+#### to_spec(name)
+
+Return the variant that a build applies, under the name that the table gives it.
+
+<a id="ktisma.domain.config.TexDependency"></a>
+
+### *class* ktisma.domain.config.TexDependency(name, repository, commit, builder, provides)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One TeX package that the workspace requires, pinned at a Git commit.
+
+`builder` names the installer of the package, and `provides` lists the TeX files that the
+package must supply.
+
+<a id="ktisma.domain.config.TexDependency.name"></a>
+
+#### name *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+<a id="ktisma.domain.config.TexDependency.repository"></a>
+
+#### repository *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+<a id="ktisma.domain.config.TexDependency.commit"></a>
+
+#### commit *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+<a id="ktisma.domain.config.TexDependency.builder"></a>
+
+#### builder *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+<a id="ktisma.domain.config.TexDependency.provides"></a>
+
+#### provides *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
+
+<a id="ktisma.domain.config.TexConfig"></a>
+
+### *class* ktisma.domain.config.TexConfig(dependencies: 'tuple[TexDependency, ...]' = ())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+<a id="ktisma.domain.config.TexConfig.dependencies"></a>
+
+#### dependencies *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[TexDependency](#ktisma.domain.config.TexDependency), ...]* *= ()*
+
+<a id="ktisma.domain.config.ResolvedConfig"></a>
+
+### *class* ktisma.domain.config.ResolvedConfig(schema_version, build, engines, routing, routes=<factory>, variants=<factory>, provenance=<factory>, placeholders=<factory>, tex=<factory>, state_dir='.ktisma')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Configuration that applies to one source, after the merge and the validation.
+
+`routes` maps the pattern of a source to its destination, and `provenance` names the merged
+layers from the lowest precedence to the highest.
 
 <a id="ktisma.domain.config.ResolvedConfig.schema_version"></a>
 
@@ -303,9 +415,42 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### placeholders *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
+<a id="ktisma.domain.config.ResolvedConfig.tex"></a>
+
+#### tex *: [TexConfig](#ktisma.domain.config.TexConfig)*
+
+<a id="ktisma.domain.config.ResolvedConfig.state_dir"></a>
+
+#### state_dir *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= '.ktisma'*
+
+<a id="ktisma.domain.config.state_folder"></a>
+
+### ktisma.domain.config.state_folder(workspace_root, config)
+
+Return the state folder of a workspace: `state_dir` anchored at the workspace root.
+
+<a id="ktisma.domain.config.check_layer_schemas"></a>
+
+### ktisma.domain.config.check_layer_schemas(file_layers)
+
+Check the `_schema` key of every configuration file and select the workspace schema.
+
+Layers are ordered from the outermost file inward. The outermost file must declare the key,
+and its identifier governs the resolved workspace. The file of a nested folder may omit the
+key; when it declares the key, the value must be supported, but it cannot change the schema of
+the workspace.
+
+Returns the identifier of the outermost file, or `None` when no file declares a usable one,
+together with the error diagnostics.
+
 <a id="ktisma.domain.config.validate_config"></a>
 
 ### ktisma.domain.config.validate_config(data, schema_version=1)
+
+Return one diagnostic per invalid key or value of a merged configuration.
+
+An empty list means that resolve_config accepts the table. An unsupported schema version ends
+the validation, since the known keys depend on it.
 
 <a id="ktisma.domain.config.merge_config_layers"></a>
 
@@ -337,11 +482,15 @@ Return a ResolvedConfig with all built-in defaults.
 
 ## Build context
 
+Values that describe one request: its source, its options and its variant.
+
 <a id="ktisma.domain.context.SourceContext"></a>
 
-### *class* ktisma.domain.context.SourceContext(source_file: 'Path', source_dir: 'Path', workspace_root: 'Path')
+### *class* ktisma.domain.context.SourceContext(source_file, source_dir, workspace_root)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Location of a source: the file, its folder, and the root of its workspace.
 
 <a id="ktisma.domain.context.SourceContext.source_file"></a>
 
@@ -357,9 +506,11 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="ktisma.domain.context.ToolkitInfo"></a>
 
-### *class* ktisma.domain.context.ToolkitInfo(toolkit_root: 'Path', installation_mode: 'str')
+### *class* ktisma.domain.context.ToolkitInfo(toolkit_root, installation_mode)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Location of an installation of Ktisma, and the way it was installed.
 
 <a id="ktisma.domain.context.ToolkitInfo.toolkit_root"></a>
 
@@ -371,9 +522,15 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="ktisma.domain.context.BuildRequest"></a>
 
-### *class* ktisma.domain.context.BuildRequest(watch: 'bool' = False, dry_run: 'bool' = False, engine_override: 'Optional[str]' = None, output_path_override: 'Optional[Path]' = None, output_dir_override: 'Optional[Path]' = None, variant: 'Optional[str]' = None, variant_spec: "Optional['VariantSpec']" = None, variant_payload: 'Optional[str]' = None, include_default: 'bool' = False, json_output: 'bool' = False, cleanup_override: 'Optional[str]' = None)
+### *class* ktisma.domain.context.BuildRequest(watch=False, dry_run=False, engine_override=None, output_path_override=None, output_dir_override=None, variant=None, variant_spec=None, variant_payload=None, include_default=False, json_output=False, cleanup_override=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Options of one build, as the caller gives them.
+
+A field left at `None` leaves the choice to the source and to the configuration.
+`variant_spec` supplies a complete variant, whereas `variant` names one of the
+configuration.
 
 <a id="ktisma.domain.context.BuildRequest.watch"></a>
 
@@ -421,9 +578,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="ktisma.domain.context.SourceInputs"></a>
 
-### *class* ktisma.domain.context.SourceInputs(preamble: 'str', magic_comments: 'dict[str, str]' = <factory>)
+### *class* ktisma.domain.context.SourceInputs(preamble, magic_comments=<factory>, begins_document=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What the domain reads of a source file.
+
+`begins_document` states whether the file itself opens the environment `document`
+outside a comment. A file read through `\input` is not followed.
 
 <a id="ktisma.domain.context.SourceInputs.preamble"></a>
 
@@ -433,11 +595,20 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### magic_comments *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
+<a id="ktisma.domain.context.SourceInputs.begins_document"></a>
+
+#### begins_document *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
 <a id="ktisma.domain.context.VariantSpec"></a>
 
-### *class* ktisma.domain.context.VariantSpec(name: 'str', payload: 'str', engine_override: 'Optional[str]' = None, output_override: 'Optional[str]' = None, filename_suffix: 'Optional[str]' = None)
+### *class* ktisma.domain.context.VariantSpec(name, payload, engine_override=None, output_override=None, filename_suffix=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Variant applied to one build.
+
+`payload` is the TeX code executed before the source, and `name` distinguishes the build
+directory and the output file of the variant.
 
 <a id="ktisma.domain.context.VariantSpec.name"></a>
 
@@ -475,11 +646,15 @@ Return whether a variant name is safe for filenames and CLI use.
 
 ## Diagnostics
 
+Messages that the use-cases return to their caller, in place of printing them.
+
 <a id="ktisma.domain.diagnostics.DiagnosticLevel"></a>
 
 ### *class* ktisma.domain.diagnostics.DiagnosticLevel(\*values)
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
+
+Severity of a diagnostic, from information to error.
 
 <a id="ktisma.domain.diagnostics.DiagnosticLevel.INFO"></a>
 
@@ -495,9 +670,14 @@ Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
 <a id="ktisma.domain.diagnostics.Diagnostic"></a>
 
-### *class* ktisma.domain.diagnostics.Diagnostic(level: 'DiagnosticLevel', component: 'str', code: 'str', message: 'str', evidence: 'Optional[list[str]]' = None)
+### *class* ktisma.domain.diagnostics.Diagnostic(level, component, code, message, evidence=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One message for the user.
+
+`code` identifies the kind of the message for a program, and `evidence` lists the
+observations that support it.
 
 <a id="ktisma.domain.diagnostics.Diagnostic.level"></a>
 
@@ -523,17 +703,25 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 #### to_dict()
 
+Return the JSON form of the diagnostic, without `evidence` when there is none.
+
 <a id="module-ktisma.domain.engine"></a>
 
 <a id="engine-selection"></a>
 
 ## Engine selection
 
+Selection of the LaTeX engine from the content of a source.
+
 <a id="ktisma.domain.engine.EngineDecision"></a>
 
-### *class* ktisma.domain.engine.EngineDecision(engine: 'str', evidence: 'list[str]' = <factory>, ambiguous: 'bool' = False, diagnostics: 'list[Diagnostic]' = <factory>)
+### *class* ktisma.domain.engine.EngineDecision(engine, evidence=<factory>, ambiguous=False, diagnostics=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Engine selected for a source, with the reasons of the selection.
+
+`ambiguous` states that the markers of the source fit several engines.
 
 <a id="ktisma.domain.engine.EngineDecision.engine"></a>
 
@@ -557,9 +745,14 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="ktisma.domain.engine.EngineRule"></a>
 
-### *class* ktisma.domain.engine.EngineRule(engine: 'str', markers: 'list[tuple[str, str]]')
+### *class* ktisma.domain.engine.EngineRule(engine, markers)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Markers that a caller adds to the detection of one engine.
+
+Each marker pairs a regular expression, searched in the preamble, with the description reported
+as evidence.
 
 <a id="ktisma.domain.engine.EngineRule.engine"></a>
 
@@ -587,6 +780,8 @@ Detection steps per roadmap:
 
 ## Errors
 
+Exceptions that stop a command, each with the exit code that it gives.
+
 <a id="ktisma.domain.errors.KtismaError"></a>
 
 ### *exception* ktisma.domain.errors.KtismaError(exit_code, message, diagnostics=None)
@@ -601,11 +796,15 @@ Base exception for ktisma failures that map to a public exit code.
 
 Bases: [`KtismaError`](#ktisma.domain.errors.KtismaError)
 
+Invalid configuration or invalid option, which the diagnostics detail.
+
 <a id="ktisma.domain.errors.ConfigLoadError"></a>
 
 ### *exception* ktisma.domain.errors.ConfigLoadError(path, message)
 
 Bases: [`ConfigError`](#ktisma.domain.errors.ConfigError)
+
+Configuration file that cannot be read or parsed.
 
 <a id="ktisma.domain.errors.PrerequisiteError"></a>
 
@@ -613,11 +812,15 @@ Bases: [`ConfigError`](#ktisma.domain.errors.ConfigError)
 
 Bases: [`KtismaError`](#ktisma.domain.errors.KtismaError)
 
+Absence of a program that the command requires.
+
 <a id="ktisma.domain.errors.LockContention"></a>
 
 ### *exception* ktisma.domain.errors.LockContention(message, diagnostics=None)
 
 Bases: [`KtismaError`](#ktisma.domain.errors.KtismaError)
+
+Build directory locked by another process, or by a lock that cannot be recovered.
 
 <a id="module-ktisma.domain.exit_codes"></a>
 
@@ -625,11 +828,15 @@ Bases: [`KtismaError`](#ktisma.domain.errors.KtismaError)
 
 ## Exit codes
 
+Exit codes of the command line, which form a public interface.
+
 <a id="ktisma.domain.exit_codes.ExitCode"></a>
 
 ### *class* ktisma.domain.exit_codes.ExitCode(\*values)
 
 Bases: [`IntEnum`](https://docs.python.org/3/library/enum.html#enum.IntEnum)
+
+Status that a command returns, one per kind of failure.
 
 <a id="ktisma.domain.exit_codes.ExitCode.SUCCESS"></a>
 
@@ -661,11 +868,17 @@ Bases: [`IntEnum`](https://docs.python.org/3/library/enum.html#enum.IntEnum)
 
 ## Routing
 
+Selection of the destination of a compiled PDF.
+
 <a id="ktisma.domain.routing.RouteDecision"></a>
 
-### *class* ktisma.domain.routing.RouteDecision(destination: 'Path', matched_rule: 'Optional[str]' = None, fallback: 'bool' = False, diagnostics: 'list[Diagnostic]' = <factory>)
+### *class* ktisma.domain.routing.RouteDecision(destination, matched_rule=None, fallback=False, diagnostics=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Destination of a PDF, with the rule that selected it.
+
+`fallback` states that no rule applied, so that the PDF is placed beside its source.
 
 <a id="ktisma.domain.routing.RouteDecision.destination"></a>
 
@@ -703,7 +916,7 @@ Return the name of the nearest ancestor directory of the source that holds one a
 
 An ancestor qualifies when its workspace-relative path matches one of
 `config.routing.artifact_dirs` component by component (`fnmatch` per component, so a
-pattern `artifacts/*` names the directories directly under `artifacts/` and no deeper one).
+pattern `items/*` names the directories directly under `items/` and no deeper one).
 
 <a id="ktisma.domain.routing.expand_placeholders"></a>
 
@@ -729,3 +942,11 @@ Precedence per roadmap:
 5. Explicit config route rules
 6. Suffix convention
 7. Safe fallback beside the source file
+
+<a id="ktisma.domain.routing.resolve_requested_route"></a>
+
+### ktisma.domain.routing.resolve_requested_route(ctx, source_inputs, config, request, extra_resolvers=None)
+
+Resolve the output destination of a request, with the overrides that the request holds.
+
+A build and the inspection of its route call this function, so that both give one answer.

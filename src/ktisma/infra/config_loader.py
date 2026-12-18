@@ -92,6 +92,7 @@ class TomlConfigLoader:
         """Load config layers from workspace root toward the source directory.
 
         Returns layers ordered from lowest to highest precedence:
+
         1. The configuration file of the workspace root, named by ``--config`` or found at one of
            the places of the root (lowest)
         2. The overlay of each intermediate folder, found at one of the places of that folder

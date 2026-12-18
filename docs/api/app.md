@@ -11,11 +11,22 @@ variants, configuration, and the service protocols.
 
 ## Build
 
+Use-case that builds one source: from its configuration to the PDF at its destination.
+
+The sequence resolves the configuration, the engine and the route, checks the prerequisites, takes
+the lock of the build directory, compiles, copies the PDF to its destination, and applies the
+cleanup policy. A dry run stops before the prerequisites.
+
 <a id="ktisma.app.build.BuildResult"></a>
 
-### *class* ktisma.app.build.BuildResult(exit_code: 'ExitCode', engine: 'Optional[EngineDecision]' = None, route: 'Optional[RouteDecision]' = None, build_plan: 'Optional[BuildDirPlan]' = None, backend_result: 'Optional[BackendResult]' = None, produced_paths: 'list[Path]' = <factory>, diagnostics: 'list[Diagnostic]' = <factory>)
+### *class* ktisma.app.build.BuildResult(exit_code, engine=None, route=None, build_plan=None, backend_result=None, produced_paths=<factory>, diagnostics=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Outcome of one build, with the decisions taken before it stopped.
+
+A field left at `None` belongs to a step that the build did not reach. `produced_paths`
+holds the PDF at its destination, and is empty when no copy took place.
 
 <a id="ktisma.app.build.BuildResult.exit_code"></a>
 
@@ -51,17 +62,29 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Execute the build use-case.
 
+<a id="ktisma.app.build.build_failure_diagnostics"></a>
+
+### ktisma.app.build.build_failure_diagnostics(exc, \*, component, code, message)
+
+Return the diagnostics of one build that raised `exc` within a series of builds.
+
+The diagnostics that a Ktisma exception carries precede the one that names the failed build.
+
 <a id="module-ktisma.app.clean"></a>
 
 <a id="clean"></a>
 
 ## Clean
 
+Use-case that removes the build directories of a source, or one build directory.
+
 <a id="ktisma.app.clean.CleanResult"></a>
 
-### *class* ktisma.app.clean.CleanResult(exit_code: 'ExitCode', removed_dirs: 'list[Path]' = <factory>, diagnostics: 'list[Diagnostic]' = <factory>)
+### *class* ktisma.app.clean.CleanResult(exit_code, removed_dirs=<factory>, diagnostics=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Outcome of a cleaning, with the directories that were removed.
 
 <a id="ktisma.app.clean.CleanResult.exit_code"></a>
 
@@ -81,8 +104,12 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Clean build directories for a source file or a specific build directory.
 
-If target is a .tex file, removes its build directory.
-If target is a directory, removes it directly (if it looks like a ktisma build dir).
+If target is a .tex file, removes its build directory; `workspace_root` must then be the root
+resolved for that source, as for `build`, so that the same configuration applies.
+If target is a directory, removes it directly (if it looks like a ktisma build dir). Only
+build directories are removed: they are derived and the next build recreates them. A folder
+inside the state folder is never removed: the folder `.ktisma/` by name, and, when
+`workspace_root` is given, the folder that its `state_dir` names.
 
 <a id="module-ktisma.app.check_log"></a>
 
@@ -155,11 +182,15 @@ Find and evaluate build logs below one source directory.
 
 ## Doctor
 
+Use-case that checks the programs and the configuration that a build requires.
+
 <a id="ktisma.app.doctor.DoctorResult"></a>
 
-### *class* ktisma.app.doctor.DoctorResult(exit_code: 'ExitCode', checks: 'list[PrerequisiteCheck]' = <factory>, diagnostics: 'list[Diagnostic]' = <factory>)
+### *class* ktisma.app.doctor.DoctorResult(exit_code, checks=<factory>, diagnostics=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Outcome of the checks, with one entry per program or capability examined.
 
 <a id="ktisma.app.doctor.DoctorResult.exit_code"></a>
 
@@ -185,13 +216,15 @@ Verifies:
 - Python meets minimum version requirement
 - TOML parsing is available
 - workspace root resolution works
-- any present .ktisma.toml validates successfully
+- the configuration files of the resolved workspace root validate successfully
 
 <a id="module-ktisma.app.inspect"></a>
 
 <a id="inspect"></a>
 
 ## Inspect
+
+Use-cases that report the engine and the route of a source without compiling it.
 
 <a id="ktisma.app.inspect.inspect_engine"></a>
 
@@ -215,11 +248,15 @@ Reuses the same config and decision path as build, stopping before compilation.
 
 ## Batch
 
+Use-case that builds the entrypoints of a directory tree.
+
 <a id="ktisma.app.batch.BatchResult"></a>
 
-### *class* ktisma.app.batch.BatchResult(exit_code: 'ExitCode', results: 'list[tuple[Path, BuildResult]]' = <factory>, diagnostics: 'list[Diagnostic]' = <factory>)
+### *class* ktisma.app.batch.BatchResult(exit_code, results=<factory>, diagnostics=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Outcome of a batch, with one result per file whose build ran.
 
 <a id="ktisma.app.batch.BatchResult.exit_code"></a>
 
@@ -239,9 +276,9 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Build the entrypoint .tex files of a directory tree.
 
-An entrypoint declares a document class in its preamble, or bears one of the names that
-`routing.entrypoint_names` holds in the configuration of its folder. A diagnostic lists the
-other .tex files directly inside the directory.
+An entrypoint declares a document class and opens the environment `document`, or bears one
+of the names that `routing.entrypoint_names` holds in the configuration of its folder. A
+diagnostic lists the other .tex files directly inside the directory.
 
 Composes the same build use-case for each entrypoint.
 batch –watch is unsupported in v1 and rejected explicitly.
@@ -252,11 +289,15 @@ batch –watch is unsupported in v1 and rejected explicitly.
 
 ## Variants
 
+Use-case that builds every variant that the configuration of a source declares.
+
 <a id="ktisma.app.variants.VariantsResult"></a>
 
-### *class* ktisma.app.variants.VariantsResult(exit_code: 'ExitCode', results: 'list[tuple[VariantSpec, BuildResult]]' = <factory>, diagnostics: 'list[Diagnostic]' = <factory>)
+### *class* ktisma.app.variants.VariantsResult(exit_code, results=<factory>, diagnostics=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Outcome of the builds of all variants, with one result per variant that ran.
 
 <a id="ktisma.app.variants.VariantsResult.exit_code"></a>
 
@@ -290,6 +331,8 @@ Each variant uses its own build directory and produces a uniquely named output.
 
 ## Configuration
 
+Loading of the configuration that applies to one source, from its files to validated values.
+
 <a id="ktisma.app.configuration.load_resolved_config"></a>
 
 ### ktisma.app.configuration.load_resolved_config(workspace_root, source_dir, config_loader, extra_layers=None)
@@ -302,11 +345,18 @@ Load, merge, and validate config layers for a source context.
 
 ## Service protocols
 
+Interfaces that the use-cases require, and the values that cross them.
+
+The infrastructure implements the protocols, and the composition root supplies the
+implementations, so that no use-case depends on a file system, a process or latexmk.
+
 <a id="ktisma.app.protocols.ConfigLoader"></a>
 
 ### *class* ktisma.app.protocols.ConfigLoader(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+Access to the configuration files that apply to a source.
 
 <a id="ktisma.app.protocols.ConfigLoader.load_layers"></a>
 
@@ -323,6 +373,8 @@ Returns layers ordered from lowest to highest precedence
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
 
+Access to the content of a source that the decisions depend on.
+
 <a id="ktisma.app.protocols.SourceReader.read_source"></a>
 
 #### read_source(source_file)
@@ -334,6 +386,8 @@ Read a source file and extract preamble text and magic comments.
 ### *class* ktisma.app.protocols.LockManager(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+Exclusive access to a build directory, between processes.
 
 <a id="ktisma.app.protocols.LockManager.acquire"></a>
 
@@ -351,9 +405,14 @@ Release a previously acquired build lock.
 
 <a id="ktisma.app.protocols.BackendResult"></a>
 
-### *class* ktisma.app.protocols.BackendResult(success: 'bool', exit_code: 'int', stdout: 'str' = '', stderr: 'str' = '', pdf_path: 'Optional[Path]' = None, diagnostics: 'list[Diagnostic]' = <factory>)
+### *class* ktisma.app.protocols.BackendResult(success, exit_code, stdout='', stderr='', pdf_path=None, diagnostics=<factory>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Outcome of one run of the compilation backend.
+
+`exit_code` is -1 when the backend did not start or exceeded its time limit. `pdf_path` is
+`None` when no PDF was found.
 
 <a id="ktisma.app.protocols.BackendResult.success"></a>
 
@@ -381,9 +440,11 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="ktisma.app.protocols.WatchUpdate"></a>
 
-### *class* ktisma.app.protocols.WatchUpdate(result: 'BackendResult', finished: 'bool' = False)
+### *class* ktisma.app.protocols.WatchUpdate(result, finished=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Event of a watch session: one compilation, or the end of the process when `finished`.
 
 <a id="ktisma.app.protocols.WatchUpdate.result"></a>
 
@@ -398,6 +459,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 ### *class* ktisma.app.protocols.WatchSession(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+Compilation that runs until it is stopped, and reports each new PDF.
 
 <a id="ktisma.app.protocols.WatchSession.poll"></a>
 
@@ -417,23 +480,57 @@ Terminate the active watch process and return its final status.
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
 
+Program that compiles a source, once or continuously.
+
 <a id="ktisma.app.protocols.BackendRunner.compile"></a>
 
-#### compile(source_file, build_dir, engine, synctex, extra_args=None)
+#### compile(source_file, build_dir, engine, synctex, extra_args=None, environment=None)
 
 Run the compilation backend and return structured results.
 
 <a id="ktisma.app.protocols.BackendRunner.start_watch"></a>
 
-#### start_watch(source_file, build_dir, engine, synctex, extra_args=None)
+#### start_watch(source_file, build_dir, engine, synctex, extra_args=None, environment=None)
 
 Launch the backend in continuous watch mode.
+
+<a id="ktisma.app.protocols.TexRuntimeCheck"></a>
+
+### *class* ktisma.app.protocols.TexRuntimeCheck(texmf_root=None, diagnostics=<factory>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Result of validating the selected managed TeX snapshot.
+
+<a id="ktisma.app.protocols.TexRuntimeCheck.texmf_root"></a>
+
+#### texmf_root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+<a id="ktisma.app.protocols.TexRuntimeCheck.diagnostics"></a>
+
+#### diagnostics *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[Diagnostic](domain.md#ktisma.domain.diagnostics.Diagnostic)]*
+
+<a id="ktisma.app.protocols.TexRuntimeVerifier"></a>
+
+### *class* ktisma.app.protocols.TexRuntimeVerifier(\*args, \*\*kwargs)
+
+Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+Check of the managed TeX tree before a build uses it.
+
+<a id="ktisma.app.protocols.TexRuntimeVerifier.verify"></a>
+
+#### verify(workspace_root)
+
+Validate the selected snapshot without fetching or installing packages.
 
 <a id="ktisma.app.protocols.Materializer"></a>
 
 ### *class* ktisma.app.protocols.Materializer(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+Transfer of a compiled PDF from the build directory to its destination.
 
 <a id="ktisma.app.protocols.Materializer.materialize"></a>
 
@@ -448,6 +545,8 @@ Creates parent directories as needed.
 ### *class* ktisma.app.protocols.WorkspaceOps(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+File operations that the use-cases require.
 
 <a id="ktisma.app.protocols.WorkspaceOps.ensure_directory"></a>
 
@@ -479,6 +578,12 @@ List a directory’s entries.
 
 Read UTF-8 text from a file.
 
+<a id="ktisma.app.protocols.WorkspaceOps.read_bytes"></a>
+
+#### read_bytes(path)
+
+Read the raw content of a file.
+
 <a id="ktisma.app.protocols.WorkspaceOps.write_text"></a>
 
 #### write_text(path, content)
@@ -499,9 +604,11 @@ Return sorted files matching a glob pattern in a directory.
 
 <a id="ktisma.app.protocols.PrerequisiteCheck"></a>
 
-### *class* ktisma.app.protocols.PrerequisiteCheck(name: 'str', available: 'bool', version: 'Optional[str]' = None, message: 'str' = '')
+### *class* ktisma.app.protocols.PrerequisiteCheck(name, available, version=None, message='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Availability of one program or capability, with its version when known.
 
 <a id="ktisma.app.protocols.PrerequisiteCheck.name"></a>
 
@@ -524,6 +631,8 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 ### *class* ktisma.app.protocols.PrerequisiteProbe(\*args, \*\*kwargs)
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+Detection of the programs and capabilities that a build requires.
 
 <a id="ktisma.app.protocols.PrerequisiteProbe.check_latexmk"></a>
 
@@ -555,6 +664,8 @@ Check if TOML parsing is available.
 
 Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
 
+Step that the caller adds between the copy of the PDF and the cleanup.
+
 <a id="ktisma.app.protocols.PostProcessor.process"></a>
 
 #### process(materialized_pdf, ctx, variant=None)
@@ -563,7 +674,7 @@ Run post-materialization steps before cleanup.
 
 <a id="ktisma.app.protocols.BuildServices"></a>
 
-### *class* ktisma.app.protocols.BuildServices(config_loader, source_reader, lock_manager, backend_runner, materializer, prerequisite_probe, workspace_ops, post_processor=None)
+### *class* ktisma.app.protocols.BuildServices(config_loader, source_reader, lock_manager, backend_runner, materializer, prerequisite_probe, workspace_ops, post_processor=None, tex_runtime_verifier=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -604,3 +715,7 @@ instead of passing each dependency as a separate argument.
 <a id="ktisma.app.protocols.BuildServices.post_processor"></a>
 
 #### post_processor *: [PostProcessor](#ktisma.app.protocols.PostProcessor) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+<a id="ktisma.app.protocols.BuildServices.tex_runtime_verifier"></a>
+
+#### tex_runtime_verifier *: [TexRuntimeVerifier](#ktisma.app.protocols.TexRuntimeVerifier) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
