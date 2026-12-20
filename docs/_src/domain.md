@@ -1,7 +1,6 @@
 # Domain
 
-Pure domain model: build context, build-log evaluation, configuration, engine
-selection, routing, and error vocabulary. No I/O.
+Pure domain model: build context, build-log evaluation, configuration, engine selection, routing, and error vocabulary. No I/O.
 
 ## Build directories
 

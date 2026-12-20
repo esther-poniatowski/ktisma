@@ -20,48 +20,33 @@ Builds LaTeX documents consistently and portably across shared workspaces.
 
 ## Overview
 
-Ktisma replaces duplicated `.latexmkrc` files, helper scripts, and
-editor-specific shell glue with a single CLI and a layered build system.
+Ktisma replaces duplicated `.latexmkrc` files, helper scripts, and editor-specific shell glue with a single CLI and a layered build system.
 
 ### Motivation
 
-LaTeX projects in shared workspaces (teaching, research groups) accumulate
-per-editor build recipes, inconsistent output paths, and ad-hoc cleanup scripts.
-Build failures are difficult to reproduce across machines because each
-contributor relies on different configuration fragments.
+LaTeX projects in shared workspaces (teaching, research groups) accumulate per-editor build recipes, inconsistent output paths, and ad-hoc cleanup scripts. Build failures are difficult to reproduce across machines because each contributor relies on different configuration fragments.
 
 ### Advantages
 
-- **One front door** — build, inspect, clean, and verify prerequisites through a
-  single CLI instead of scattered scripts.
-- **Automatic engine detection** — ktisma infers `pdflatex`, `lualatex`, or
-  `xelatex` from source file preambles and magic comments.
-- **Deterministic configuration** — typed TOML configuration with explicit
-  precedence and merge rules replaces `.git`-driven guesswork.
-- **Safe output handling** — a successful PDF is never lost because routing did
-  not match; per-job build directories and lockfiles avoid collisions.
-- **Thin editor adapters** — VS Code, Vim, and Emacs call the canonical CLI
-  instead of bypassing it.
+- **One front door** — build, inspect, clean, and verify prerequisites through a single CLI instead of scattered scripts.
+- **Automatic engine detection** — ktisma infers `pdflatex`, `lualatex`, or `xelatex` from source file preambles and magic comments.
+- **Deterministic configuration** — typed TOML configuration with explicit precedence and merge rules replaces `.git`-driven guesswork.
+- **Safe output handling** — a successful PDF is never lost because routing did not match; per-job build directories and lockfiles avoid collisions.
+- **Thin editor adapters** — VS Code, Vim, and Emacs call the canonical CLI instead of bypassing it.
 
 ---
 
 ## Features
 
-- [x] **Build**: Compile LaTeX documents with automatic engine detection and
-  routing.
-- [x] **Build-log checks**: Require reported PDF output and a zero baseline for errors,
-  font substitutions, and bad boxes while reporting document measurement channels.
+- [x] **Build**: Compile LaTeX documents with automatic engine detection and routing.
+- [x] **Build-log checks**: Require reported PDF output and a zero baseline for errors, font substitutions, and bad boxes while reporting document measurement channels.
 - [x] **Inspect**: Preview engine selection and output routing without compiling.
 - [x] **Clean**: Remove build artifacts for a source file or directory.
 - [x] **Doctor**: Verify prerequisites (latexmk, engines) in one command.
 - [x] **Batch**: Build all entrypoint `.tex` files in a directory tree.
-- [x] **Variants**: Build configured variants (e.g., review markup) alongside
-  the default output.
-- [x] **Layered configuration**: Workspace, project, and per-file `ktisma.toml`
-  overlays with deterministic merge semantics, each found at the places
-  searched by [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md).
-- [x] **Editor integration**: VS Code / LaTeX Workshop recipes, latexmkrc
-  migration.
+- [x] **Variants**: Build configured variants (e.g., review markup) alongside the default output.
+- [x] **Layered configuration**: Workspace, project, and per-file `ktisma.toml` overlays with deterministic merge semantics, each found at the places searched by [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md).
+- [x] **Editor integration**: VS Code / LaTeX Workshop recipes, latexmkrc migration.
 
 ---
 
@@ -73,8 +58,7 @@ Add ktisma to a project as a git submodule:
 git submodule add https://github.com/esther-poniatowski/ktisma.git vendor/ktisma
 ```
 
-Install Hodegos for the interpreter `python3`. Hodegos locates the
-configuration files of ktisma:
+Install Hodegos for the interpreter `python3`. Hodegos locates the configuration files of ktisma:
 
 ```sh
 python3 -m pip install "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@a151a28010058fda08a652aea345422037ff0d3c"
@@ -109,13 +93,10 @@ python3 vendor/ktisma/bin/ktisma build slides-tex/week1.tex
 
 ## Contributing
 
-Open a pull request or issue against the plan documents first when changing the
-public contract. For implementation work, follow
-[docs/design-principles.md](docs/internals/design-principles.md).
+Open a pull request or issue against the plan documents first when changing the public contract. For implementation work, follow [docs/design-principles.md](docs/internals/design-principles.md).
 
 ---
 
 ## License
 
-This project is licensed under the terms of the
-[GNU General Public License v3.0](LICENSE).
+This project is licensed under the terms of the [GNU General Public License v3.0](LICENSE).

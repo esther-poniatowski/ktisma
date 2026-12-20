@@ -1,7 +1,6 @@
 # Configuration Recipes
 
-Each recipe below is a self-contained `ktisma.toml` snippet for a common use case. For the full
-schema, see the [configuration reference](../configuration.md).
+Each recipe below is a self-contained `ktisma.toml` snippet for a common use case. For the full schema, see the [configuration reference](../configuration.md).
 
 ## Minimal Configuration (Zero-Config Defaults)
 
@@ -21,8 +20,7 @@ Defaults:
 
 ## Nested Presentations with Entrypoint Collapse
 
-**Use case**: each presentation is a subdirectory with a `main.tex` entry point, and the output PDF
-should be named after the subdirectory rather than `main.pdf`.
+**Use case**: each presentation is a subdirectory with a `main.tex` entry point, and the output PDF should be named after the subdirectory rather than `main.pdf`.
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -42,8 +40,7 @@ See [Routing: Entrypoint Collapse](../routing.md#entrypoint-collapse).
 
 ## Dual Compilation with Variants
 
-**Use case**: compile a document twice from the same source, once normally and once with extra
-annotations or review markup enabled.
+**Use case**: compile a document twice from the same source, once normally and once with extra annotations or review markup enabled.
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -72,13 +69,11 @@ python3 vendor/ktisma/bin/ktisma build exercises-tex/algebra.tex --variant revie
 python3 vendor/ktisma/bin/ktisma variants exercises-tex/algebra.tex --include-default
 ```
 
-Each variant builds in its own isolated directory (`.ktisma_build/review/`) to avoid
-interference. See [Build Lifecycle: Variants](../build-lifecycle.md#variants).
+Each variant builds in its own isolated directory (`.ktisma_build/review/`) to avoid interference. See [Build Lifecycle: Variants](../build-lifecycle.md#variants).
 
 ## LuaLaTeX by Default
 
-**Use case**: the workspace primarily uses `fontspec`, `unicode-math`, or other packages that
-require a modern engine.
+**Use case**: the workspace primarily uses `fontspec`, `unicode-math`, or other packages that require a modern engine.
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -87,13 +82,11 @@ _schema = "ktisma:configuration@1"
 default = "lualatex"
 ```
 
-ktisma still auto-detects from source preambles — this setting only affects files where no
-definitive engine marker is found. See [Engine Detection](../engine-detection.md).
+ktisma still auto-detects from source preambles — this setting only affects files where no definitive engine marker is found. See [Engine Detection](../engine-detection.md).
 
 ## Explicit Route Rules
 
-**Use case**: the project does not follow the `-tex`/`-pdfs` convention and output locations need
-explicit control.
+**Use case**: the project does not follow the `-tex`/`-pdfs` convention and output locations need explicit control.
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -104,12 +97,9 @@ _schema = "ktisma:configuration@1"
 "papers/**/main.tex" = "compiled/"
 ```
 
-Route patterns are matched against the source path relative to the workspace root. The most
-specific matching rule wins. See [Routing: Explicit Route Rules](../routing.md#explicit-route-rules)
-for specificity scoring.
+Route patterns are matched against the source path relative to the workspace root. The most specific matching rule wins. See [Routing: Explicit Route Rules](../routing.md#explicit-route-rules) for specificity scoring.
 
-A target ending with `/` is treated as a directory — the PDF keeps its original filename. A target
-with a file extension is treated as the exact output path.
+A target ending with `/` is treated as a directory — the PDF keeps its original filename. A target with a file extension is treated as the exact output path.
 
 ## Per-Subdirectory Engine Override
 
@@ -134,9 +124,7 @@ Contents of `special-tex/ktisma.toml`:
 default = "lualatex"
 ```
 
-Overlay configs merge with the workspace-level config — only the overridden keys change. See
-[Configuration: Precedence](../configuration.md#configuration-precedence) and
-[Merge Semantics](../configuration.md#merge-semantics).
+Overlay configs merge with the workspace-level config — only the overridden keys change. See [Configuration: Precedence](../configuration.md#configuration-precedence) and [Merge Semantics](../configuration.md#merge-semantics).
 
 ## Custom Source and Output Suffixes
 
@@ -154,8 +142,7 @@ See [Routing: Configuring the Convention](../routing.md#configuring-the-conventi
 
 ## Preserving Build Artifacts for Debugging
 
-**Use case**: keep `.aux`, `.log`, and other intermediate files after a build for debugging
-compilation issues.
+**Use case**: keep `.aux`, `.log`, and other intermediate files after a build for debugging compilation issues.
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -164,12 +151,10 @@ _schema = "ktisma:configuration@1"
 cleanup = "never"
 ```
 
-The build directory (`.ktisma_build/`) and its contents are preserved after every build. To clean
-up manually:
+The build directory (`.ktisma_build/`) and its contents are preserved after every build. To clean up manually:
 
 ```bash
 python3 vendor/ktisma/bin/ktisma clean lectures-tex/week1.tex
 ```
 
-See [Build Lifecycle: Cleanup Policies](../build-lifecycle.md#cleanup-policies) for all available
-policies (`never`, `on_success`, `on_output_success`, `always`).
+See [Build Lifecycle: Cleanup Policies](../build-lifecycle.md#cleanup-policies) for all available policies (`never`, `on_success`, `on_output_success`, `always`).

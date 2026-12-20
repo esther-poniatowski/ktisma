@@ -22,8 +22,7 @@ This guide walks through replacing a manual `.latexmkrc` + helper script setup w
 git submodule add https://github.com/esther-poniatowski/ktisma.git vendor/ktisma
 ```
 
-See [Getting Started: Adding ktisma](getting-started.md#adding-ktisma-to-the-project) for
-alternative installation methods.
+See [Getting Started: Adding ktisma](getting-started.md#adding-ktisma-to-the-project) for alternative installation methods.
 
 ### 2. Create ktisma.toml
 
@@ -48,8 +47,7 @@ $pdf_mode = 4;  # lualatex
 default = "lualatex"
 ```
 
-ktisma also auto-detects engines from source preambles (e.g., `\RequireLuaTeX`, `fontspec`),
-so the explicit setting may be unnecessary. See [Engine Detection](engine-detection.md).
+ktisma also auto-detects engines from source preambles (e.g., `\RequireLuaTeX`, `fontspec`), so the explicit setting may be unnecessary. See [Engine Detection](engine-detection.md).
 
 **SyncTeX** — if the `.latexmkrc` disabled it:
 
@@ -66,8 +64,7 @@ synctex = false
 
 ktisma enables SyncTeX by default (useful for PDF-to-source navigation in editors).
 
-**Custom output directories** — if the old helper script moved PDFs to specific locations, the
-default `-tex` to `-pdfs` suffix convention likely handles it. If not, use explicit route rules:
+**Custom output directories** — if the old helper script moved PDFs to specific locations, the default `-tex` to `-pdfs` suffix convention likely handles it. If not, use explicit route rules:
 
 ```toml
 [routes]
@@ -135,8 +132,7 @@ If not already present, also add:
 Delete the files that ktisma replaces:
 
 - `.latexmkrc`
-- Helper scripts (e.g., `latexmk-helper.sh`, `compile-batch-to-pdfs.sh`,
-  `compile-dual-versions.sh`)
+- Helper scripts (e.g., `latexmk-helper.sh`, `compile-batch-to-pdfs.sh`, `compile-dual-versions.sh`)
 - Any leftover `.latexmk_build/` directories
 
 ### 6. Verify
@@ -154,8 +150,7 @@ python3 vendor/ktisma/bin/ktisma build lectures-tex/week1.tex
 
 ## Transitional .latexmkrc Shim
 
-To keep `latexmk` working during a gradual transition (e.g., CI pipelines that call
-`latexmk` directly), ktisma can generate a minimal `.latexmkrc` shim:
+To keep `latexmk` working during a gradual transition (e.g., CI pipelines that call `latexmk` directly), ktisma can generate a minimal `.latexmkrc` shim:
 
 ```python
 from ktisma.adapters.latexmkrc import write_latexmkrc
@@ -164,9 +159,7 @@ from pathlib import Path
 write_latexmkrc(workspace_root=Path("."))
 ```
 
-This produces a `.latexmkrc` that uses the same build directory layout as ktisma. Remove it once
-the project has fully migrated to calling ktisma directly. See
-[Editor Integration: Transitional .latexmkrc](editor-integration.md#transitional-latexmkrc-generation).
+This produces a `.latexmkrc` that uses the same build directory layout as ktisma. Remove it once the project has fully migrated to calling ktisma directly. See [Editor Integration: Transitional .latexmkrc](editor-integration.md#transitional-latexmkrc-generation).
 
 ## Common Migration Scenarios
 
@@ -182,8 +175,7 @@ The PDF is placed beside the source file (fallback routing).
 
 ### Multi-Document Project with -tex/-pdfs Convention
 
-If the project already uses the `-tex`/`-pdfs` directory naming, the default suffix convention
-handles routing automatically. For nested `main.tex` files, enable entrypoint collapse:
+If the project already uses the `-tex`/`-pdfs` directory naming, the default suffix convention handles routing automatically. For nested `main.tex` files, enable entrypoint collapse:
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -196,8 +188,7 @@ See [Project Layout: Entrypoint Collapse](project-layout.md#entrypoint-collapse)
 
 ### Project with Dual Outputs
 
-If a shell script compiled documents twice — once normally and once with a TeX macro
-injected — replace it with the [variants](build-lifecycle.md#variants) feature:
+If a shell script compiled documents twice — once normally and once with a TeX macro injected — replace it with the [variants](build-lifecycle.md#variants) feature:
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -228,8 +219,7 @@ python3 vendor/ktisma/bin/ktisma variants exercises-tex/algebra.tex --include-de
 
 ### Batch Compilation
 
-If a script compiled every entrypoint `.tex` file in a directory tree, use
-[`ktisma batch`](cli-reference.md#batch):
+If a script compiled every entrypoint `.tex` file in a directory tree, use [`ktisma batch`](cli-reference.md#batch):
 
 ```bash
 python3 vendor/ktisma/bin/ktisma batch exercises-tex/

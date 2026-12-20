@@ -38,8 +38,7 @@ When building `lectures-tex/week1.tex`, ktisma:
 2. Replaces the `-tex` suffix with `-pdfs` to find the output directory
 3. Places the PDF there with the same basename: `lectures-pdfs/week1.pdf`
 
-Relative paths inside the source directory are preserved. For example,
-`lectures-tex/advanced/topic.tex` routes to `lectures-pdfs/advanced/topic.pdf`.
+Relative paths inside the source directory are preserved. For example, `lectures-tex/advanced/topic.tex` routes to `lectures-pdfs/advanced/topic.pdf`.
 
 The suffixes are configurable:
 
@@ -66,9 +65,7 @@ presentations-tex/
     slides/
 ```
 
-Without any special configuration, both documents produce a file named `main.pdf` -- not useful
-when sharing with colleagues. Entrypoint collapse solves the naming conflict by deriving the output
-name from the parent directory instead:
+Without any special configuration, both documents produce a file named `main.pdf` -- not useful when sharing with colleagues. Entrypoint collapse solves the naming conflict by deriving the output name from the parent directory instead:
 
 ```toml
 [routing]
@@ -82,8 +79,7 @@ With the collapse setting enabled:
 | `presentations-tex/research-overview/main.tex` | `presentations-pdfs/research-overview.pdf` |
 | `presentations-tex/project-update/main.tex` | `presentations-pdfs/project-update.pdf` |
 
-The collapse applies when the source filename matches one of the configured entrypoint names
-(`main` and `index` by default). The entrypoint list is customizable:
+The collapse applies when the source filename matches one of the configured entrypoint names (`main` and `index` by default). The entrypoint list is customizable:
 
 ```toml
 [routing]
@@ -91,13 +87,11 @@ collapse_entrypoint_names = true
 entrypoint_names = ["main", "index", "document"]
 ```
 
-The same list selects the files that `ktisma batch` builds whatever they hold. See
-[Routing: Entrypoint Collapse](routing.md#entrypoint-collapse) for details.
+The same list selects the files that `ktisma batch` builds whatever they hold. See [Routing: Entrypoint Collapse](routing.md#entrypoint-collapse) for details.
 
 ## Projects Without the Suffix Convention
 
-The suffix convention is not required. If source files do not live in `*-tex/` directories,
-ktisma still works -- it just uses different routing methods.
+The suffix convention is not required. If source files do not live in `*-tex/` directories, ktisma still works -- it just uses different routing methods.
 
 ### Explicit Route Rules
 
@@ -109,20 +103,15 @@ Define explicit mappings in `ktisma.toml`:
 "thesis/main.tex" = "thesis/thesis.pdf"
 ```
 
-Glob patterns match against the path relative to the workspace root, and relative targets resolve
-from the workspace root too, in an overlay as in the root file. See
-[Routing: Explicit Route Rules](routing.md#explicit-route-rules) for specificity scoring and
-pattern syntax.
+Glob patterns match against the path relative to the workspace root, and relative targets resolve from the workspace root too, in an overlay as in the root file. See [Routing: Explicit Route Rules](routing.md#explicit-route-rules) for specificity scoring and pattern syntax.
 
 ### Fallback Routing
 
-If no route rule or suffix convention matches, ktisma places the PDF beside the source file. The
-fallback ensures a successful PDF is never lost.
+If no route rule or suffix convention matches, ktisma places the PDF beside the source file. The fallback ensures a successful PDF is never lost.
 
 ## Where ktisma Looks for Configuration
 
-ktisma loads the `ktisma.toml` files from the workspace root toward the source directory, with
-nearer files taking higher precedence:
+ktisma loads the `ktisma.toml` files from the workspace root toward the source directory, with nearer files taking higher precedence:
 
 ```text
 my-project/
@@ -134,14 +123,11 @@ my-project/
       topic.tex
 ```
 
-The layered approach allows setting project-wide defaults at the root and overriding specific
-configuration values for subdirectories (e.g., a different engine for one subtree).
+The layered approach allows setting project-wide defaults at the root and overriding specific configuration values for subdirectories (e.g., a different engine for one subtree).
 
 ### The Workspace-Root File in `config/`
 
-A repository may keep the configuration files of its tools in the subfolder `config/` of its
-root. The workspace-root file of Ktisma may sit there too, since `config/` is one of the places of
-every folder:
+A repository may keep the configuration files of its tools in the subfolder `config/` of its root. The workspace-root file of Ktisma may sit there too, since `config/` is one of the places of every folder:
 
 ```text
 my-project/
@@ -152,46 +138,24 @@ my-project/
     week1.tex
 ```
 
-Therefore, the folder `my-project/` is the workspace root, since `config/ktisma.toml` is one of its
-places. The paths written in the file stay relative to `my-project/`, so the file moves between the
-places of the root without an edit. Since every folder has the same places, an overlay may also sit
-in the `.config/` or in the `config/` of its folder. When one folder holds a file at two places,
-Ktisma stops with an error that names both files, as
-[Configuration Files and Their Places](configuration.md#configuration-files-and-their-places)
-states. The option `--config` names a workspace-root file kept in another folder, such as
-`config/tools/`.
+Therefore, the folder `my-project/` is the workspace root, since `config/ktisma.toml` is one of its places. The paths written in the file stay relative to `my-project/`, so the file moves between the places of the root without an edit. Since every folder has the same places, an overlay may also sit in the `.config/` or in the `config/` of its folder. When one folder holds a file at two places, Ktisma stops with an error that names both files, as [Configuration Files and Their Places](configuration.md#configuration-files-and-their-places) states. The option `--config` names a workspace-root file kept in another folder, such as `config/tools/`.
 
-See [Configuration: Precedence](configuration.md#configuration-precedence) and
-[Merge Semantics](configuration.md#merge-semantics) for how layers combine.
+See [Configuration: Precedence](configuration.md#configuration-precedence) and [Merge Semantics](configuration.md#merge-semantics) for how layers combine.
 
 ### Workspace Configuration Below the Repository Root
 
-A repository whose LaTeX sources all sit in one folder, such as `artifacts/`, may hold its workspace
-configuration in that folder, as `artifacts/ktisma.toml`. The root of the repository then keeps only
-the files that its readers navigate. Ktisma takes the outermost ancestor holding a `ktisma.toml` at
-one of its places as its workspace root (see [Workspace Root Resolution](configuration.md#workspace-root-resolution)), so
-`artifacts/` becomes the workspace root of every source below it. Four consequences follow:
+A repository whose LaTeX sources all sit in one folder, such as `artifacts/`, may hold its workspace configuration in that folder, as `artifacts/ktisma.toml`. The root of the repository then keeps only the files that its readers navigate. Ktisma takes the outermost ancestor holding a `ktisma.toml` at one of its places as its workspace root (see [Workspace Root Resolution](configuration.md#workspace-root-resolution)), so `artifacts/` becomes the workspace root of every source below it. Four consequences follow:
 
 - `artifacts/ktisma.toml` is the workspace-root file, so it may declare `[[tex.dependencies]]`.
-- Workspace-relative paths are relative to `artifacts/`. A pattern of `[routing].artifact_dirs` that
-  named `artifacts/*` from the repository root becomes `*`, and selects the same folders.
-- The state folder of `ktisma tex install`, `.ktisma/` by default, is created in `artifacts/`, since
-  the key `state_dir` is relative to the workspace root. An ignore rule written without a leading
-  slash, `.ktisma/`, covers it.
-- A command or an editor adapter that passes the repository root as `--root`, or sets it in
-  `KTISMA_ROOT`, must pass `artifacts/` instead. Otherwise, the file becomes an overlay, and Ktisma rejects its TeX
-  dependencies with the diagnostic `tex-dependencies-not-root`.
+- Workspace-relative paths are relative to `artifacts/`. A pattern of `[routing].artifact_dirs` that named `artifacts/*` from the repository root becomes `*`, and selects the same folders.
+- The state folder of `ktisma tex install`, `.ktisma/` by default, is created in `artifacts/`, since the key `state_dir` is relative to the workspace root. An ignore rule written without a leading slash, `.ktisma/`, covers it.
+- A command or an editor adapter that passes the repository root as `--root`, or sets it in `KTISMA_ROOT`, must pass `artifacts/` instead. Otherwise, the file becomes an overlay, and Ktisma rejects its TeX dependencies with the diagnostic `tex-dependencies-not-root`.
 
-A repository may sit inside a larger workspace with its own `ktisma.toml`, such as a vault that
-includes the repository as a submodule. The file of that workspace is then the outermost, so it stays
-the workspace root, and `artifacts/ktisma.toml` becomes an overlay whose TeX dependencies Ktisma
-rejects. A build of such a source that needs those dependencies passes the `artifacts/` folder of the
-repository as `--root`.
+A repository may sit inside a larger workspace with its own `ktisma.toml`, such as a vault that includes the repository as a submodule. The file of that workspace is then the outermost, so it stays the workspace root, and `artifacts/ktisma.toml` becomes an overlay whose TeX dependencies Ktisma rejects. A build of such a source that needs those dependencies passes the `artifacts/` folder of the repository as `--root`.
 
 ## The vendor/ Directory
 
-ktisma itself lives in `vendor/ktisma/` as a git submodule (or symlink). The vendor directory
-should **not** be in `.gitignore` -- it is part of the repository.
+ktisma itself lives in `vendor/ktisma/` as a git submodule (or symlink). The vendor directory should **not** be in `.gitignore` -- it is part of the repository.
 
 To update ktisma to the latest version:
 

@@ -4,8 +4,7 @@ Technical reference for ktisma's internal structure, layering, protocols, and da
 
 ## Layers
 
-Ktisma is organized into four layers, each with a distinct responsibility and strict dependency
-rules.
+Ktisma is organized into four layers, each with a distinct responsibility and strict dependency rules.
 
 ```text
 ┌─────────────────────────────────────────────────────┐
@@ -23,8 +22,7 @@ rules.
 
 ### Domain (`domain/`)
 
-Pure policy layer. Every function is deterministic and side-effect-free: no filesystem reads,
-no subprocess calls, no logging, no environment access.
+Pure policy layer. Every function is deterministic and side-effect-free: no filesystem reads, no subprocess calls, no logging, no environment access.
 
 | Module | Responsibility |
 | --- | --- |
@@ -40,8 +38,7 @@ no subprocess calls, no logging, no environment access.
 
 ### Application (`app/`)
 
-Orchestration layer. Sequences domain decisions and infrastructure effects through protocol
-interfaces. Application modules never import concrete infrastructure modules directly.
+Orchestration layer. Sequences domain decisions and infrastructure effects through protocol interfaces. Application modules never import concrete infrastructure modules directly.
 
 | Module | Responsibility |
 | --- | --- |
@@ -57,8 +54,7 @@ interfaces. Application modules never import concrete infrastructure modules dir
 
 ### Infrastructure (`infra/`)
 
-Effectful layer. Implements application-defined protocols. Performs filesystem I/O, subprocess
-execution, and system probing but does not own business policy.
+Effectful layer. Implements application-defined protocols. Performs filesystem I/O, subprocess execution, and system probing but does not own business policy.
 
 | Module | Class | Protocol |
 | --- | --- | --- |
@@ -72,10 +68,7 @@ execution, and system probing but does not own business policy.
 | `prerequisites.py` | `SystemPrerequisiteProbe` | `PrerequisiteProbe` |
 | `tex_dependencies.py` | `GitTexSourceFetcher`, `L3BuildTexPackageBuilder`, `KpsewhichTexPathResolver`, `FileTexSnapshotStore` | TeX dependency protocols |
 
-`workspace.py` also provides the standalone function `resolve_workspace_root()` for workspace root
-resolution. The function `resolve_workspace_root()` and the loader `TomlConfigLoader` locate the
-root and the configuration files through [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). Both
-pass to Hodegos the convention of Ktisma, the constant `TOOL` of `config_loader.py`.
+`workspace.py` also provides the standalone function `resolve_workspace_root()` for workspace root resolution. The function `resolve_workspace_root()` and the loader `TomlConfigLoader` locate the root and the configuration files through [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). Both pass to Hodegos the convention of Ktisma, the constant `TOOL` of `config_loader.py`.
 
 ### Adapters (`adapters/`)
 
@@ -101,11 +94,9 @@ Adapters  ──→  Application  ──→  Domain
 ```
 
 - Domain never imports from application, infrastructure, or adapters.
-- Application imports domain types and defines protocol interfaces. It never imports concrete
-  infrastructure classes.
+- Application imports domain types and defines protocol interfaces. It never imports concrete infrastructure classes.
 - Infrastructure implements application-defined protocols and may import domain types.
-- Adapters import from application (and transitively from domain). Only the composition root
-  (`bootstrap.py`) imports concrete infrastructure classes.
+- Adapters import from application (and transitively from domain). Only the composition root (`bootstrap.py`) imports concrete infrastructure classes.
 
 ## Protocol Boundaries
 
@@ -121,12 +112,9 @@ The shared build path uses these protocol interfaces:
 | `WorkspaceOps` | `ensure_directory()`, `path_exists()`, `is_directory()`, `list_directory()`, `read_text()`, `write_text()`, `remove_tree()`, `glob_files()` | Filesystem operations |
 | `PrerequisiteProbe` | `check_latexmk()`, `check_engine()`, `check_python_version()`, `check_toml_support()` | System prerequisite checks |
 
-Ktisma injects different interfaces into its managed TeX commands. `tex install` can fetch sources
-and invoke package builders. By contrast, read-only commands can only inspect the current snapshot.
-This group includes `tex check`, `tex resolve`, and normal builds.
+Ktisma injects different interfaces into its managed TeX commands. `tex install` can fetch sources and invoke package builders. By contrast, read-only commands can only inspect the current snapshot. This group includes `tex check`, `tex resolve`, and normal builds.
 
-`tex resolve` first checks the snapshot and receipt. Then, the command returns the declared path only
-if the receipt assigns the file to the named provider.
+`tex resolve` first checks the snapshot and receipt. Then, the command returns the declared path only if the receipt assigns the file to the named provider.
 
 Two additional protocols support extension points:
 
@@ -137,13 +125,9 @@ Two additional protocols support extension points:
 
 ## Composition Root
 
-`adapters/bootstrap.py` is the single module that wires concrete infrastructure into application
-use-cases. The composition root also exposes the supported extension hooks (`engine_rules`,
-`route_resolvers`, `post_processor`) on the public adapter entry points. The bootstrap sequence:
+`adapters/bootstrap.py` is the single module that wires concrete infrastructure into application use-cases. The composition root also exposes the supported extension hooks (`engine_rules`, `route_resolvers`, `post_processor`) on the public adapter entry points. The bootstrap sequence:
 
-1. Instantiates all infrastructure implementations (`TomlConfigLoader`, `FileSourceReader`,
-   `FileLockManager`, `LatexmkRunner`, `FileMaterializer`, `SystemPrerequisiteProbe`,
-   `FileWorkspaceOps`).
+1. Instantiates all infrastructure implementations (`TomlConfigLoader`, `FileSourceReader`, `FileLockManager`, `LatexmkRunner`, `FileMaterializer`, `SystemPrerequisiteProbe`, `FileWorkspaceOps`).
 2. Resolves workspace root and constructs `SourceContext`.
 3. Calls the appropriate application function with all dependencies injected.
 

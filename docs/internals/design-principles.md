@@ -2,8 +2,7 @@
 
 Implementation guide for ktisma.
 
-This document extends the [shared design principles](../../dev/design-principles.md) with
-ktisma-specific guidelines. The file does not define the public product contract.
+This document extends the [shared design principles](../../dev/design-principles.md) with ktisma-specific guidelines. The file does not define the public product contract.
 
 Authority order:
 
@@ -25,19 +24,15 @@ Ktisma uses four layers.
 
 ### 1.1 Rules
 
-- Domain code must be pure. No file reads, file writes, subprocesses, environment access, or
-  logging side effects.
-- Application code sequences work, applies recovery behavior, and maps use-cases to domain and
-  infrastructure calls.
-- Infrastructure performs effects but does not own policy. It should not silently decide routing,
-  cleanup, or precedence behavior on its own.
+- Domain code must be pure. No file reads, file writes, subprocesses, environment access, or logging side effects.
+- Application code sequences work, applies recovery behavior, and maps use-cases to domain and infrastructure calls.
+- Infrastructure performs effects but does not own policy. It should not silently decide routing, cleanup, or precedence behavior on its own.
 - Adapters are thin. They parse external input, call application use-cases, and format output.
 
 ### 1.2 Dependency Direction
 
 - Adapters -> Application -> Domain
-- Application -> Infrastructure via protocol interfaces defined in the application layer.
-  Application modules must not import concrete infrastructure modules directly.
+- Application -> Infrastructure via protocol interfaces defined in the application layer. Application modules must not import concrete infrastructure modules directly.
 - Infrastructure implements application-defined protocols and may depend on domain types.
 - Never Domain -> Infrastructure
 - Never Domain -> Adapters
@@ -108,8 +103,7 @@ Use relative imports within the package and absolute imports in tests.
 
 ### 3.1 Typed Boundaries
 
-Do not pass raw dictionaries or loosely structured tuples across module boundaries when a named
-type is warranted.
+Do not pass raw dictionaries or loosely structured tuples across module boundaries when a named type is warranted.
 
 Use typed objects such as:
 
@@ -141,8 +135,7 @@ Mutable containers inside frozen dataclasses must use `field(default_factory=...
 
 ### 3.3 Enumerations
 
-Use `Enum` for closed sets such as cleanup policy, diagnostic level, and exit-code categories.
-Do not spread magic strings through the codebase.
+Use `Enum` for closed sets such as cleanup policy, diagnostic level, and exit-code categories. Do not spread magic strings through the codebase.
 
 ## 4. Data Flow and I/O Isolation
 
@@ -208,8 +201,7 @@ Do not introduce special cases in code that are not documented in the roadmap.
 
 Preserve provenance for any config or magic-comment path until it has been anchored correctly.
 
-- paths written in a configuration file anchor to the workspace root, whichever file declares them,
-  except the variant `output`, which anchors to the source file directory
+- paths written in a configuration file anchor to the workspace root, whichever file declares them, except the variant `output`, which anchors to the source file directory
 - magic-comment paths anchor to the source file directory
 - CLI paths anchor to the current working directory
 
@@ -243,8 +235,7 @@ The build use-case should sequence only the following steps:
 ### 6.3 Recovery Rules
 
 - If engine detection fails, stop early with a clear error.
-- If explicit routing cannot produce a destination, fall back beside the source file when the
-  roadmap says to do so.
+- If explicit routing cannot produce a destination, fall back beside the source file when the roadmap says to do so.
 - If cleanup fails after a successful build, emit a warning but preserve success.
 - A successful PDF must never be lost due to cleanup or routing mistakes.
 
@@ -264,12 +255,9 @@ Do not add hidden hot reload or per-cycle policy changes without updating the ro
 
 Signal handling:
 
-- Register handlers for SIGINT and SIGTERM that terminate the backend subprocess, release the
-  build lock, and exit cleanly.
-- Do not apply cleanup policy on signal-driven teardown. Preserve the build directory for
-  inspection.
-- Do not overwrite a previously successful output with a partial materialization from an
-  interrupted rebuild cycle.
+- Register handlers for SIGINT and SIGTERM that terminate the backend subprocess, release the build lock, and exit cleanly.
+- Do not apply cleanup policy on signal-driven teardown. Preserve the build directory for inspection.
+- Do not overwrite a previously successful output with a partial materialization from an interrupted rebuild cycle.
 
 ## 8. Variants
 
@@ -316,13 +304,11 @@ Use ktisma-specific exceptions for unrecoverable failures.
 - lock contention
 - internal errors
 
-Exceptions may carry context, but the CLI should map them to documented exit codes instead of
-inventing per-call behavior.
+Exceptions may carry context, but the CLI should map them to documented exit codes instead of inventing per-call behavior.
 
 ### 9.4 Logging
 
-The Python `logging` module is optional developer instrumentation, not the primary user-diagnostic
-channel.
+The Python `logging` module is optional developer instrumentation, not the primary user-diagnostic channel.
 
 - Configure logging in adapters only.
 - Never rely on logging side effects for core behavior.
@@ -343,8 +329,7 @@ Use classes only when an object has real state or when a protocol is useful.
 
 ### 10.2 Protocols Over Deep Inheritance
 
-Use `Protocol` interfaces for all infrastructure capabilities consumed by the application layer.
-These protocols are defined in the application layer and implemented by infrastructure.
+Use `Protocol` interfaces for all infrastructure capabilities consumed by the application layer. These protocols are defined in the application layer and implemented by infrastructure.
 
 Required protocols:
 
@@ -359,10 +344,7 @@ Avoid deep inheritance trees and god objects.
 
 ### 10.3 Composition Root
 
-All wiring of concrete infrastructure into application use-cases happens in
-`adapters/bootstrap.py`. This is the only module that imports both application protocols and
-concrete infrastructure implementations. `__main__.py` delegates to the composition root
-immediately after argument parsing.
+All wiring of concrete infrastructure into application use-cases happens in `adapters/bootstrap.py`. This is the only module that imports both application protocols and concrete infrastructure implementations. `__main__.py` delegates to the composition root immediately after argument parsing.
 
 ### 10.4 No Hidden Singletons
 

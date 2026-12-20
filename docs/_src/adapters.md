@@ -1,7 +1,6 @@
 # Adapters
 
-External-facing adapters: CLI, bootstrap wiring, init scaffolding, logging,
-VS Code integration, and transitional `.latexmkrc` shim generation.
+External-facing adapters: CLI, bootstrap wiring, init scaffolding, logging, VS Code integration, and transitional `.latexmkrc` shim generation.
 
 ## CLI
 
