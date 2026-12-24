@@ -236,7 +236,7 @@ ktisma variants <source.tex> [options]
 | `--include-default` | Build the non-variant output in addition to configured variants |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
 
-Ktisma reads variant definitions from the `[variants]` section of the resolved configuration and builds each one in a separate build directory. Output naming defaults to `[routing].variant_filename_suffix` (default: `_{variant}`) and can be overridden per variant. `--include-default` adds the non-variant build to the same run -- suited for dual-output workflows such as `draft` + `review` or `student` + `annotated`.
+Ktisma reads variant definitions from the `[variants]` section of the resolved configuration and builds each one in a separate build directory. Output naming defaults to the [filename suffix template](configuration.md#filename-suffix-templates) `[routing].variant_filename_suffix` (default: `_{variant}`) and can be overridden per variant. `--include-default` adds the non-variant build to the same run -- suited for dual-output workflows such as `draft` + `review` or `student` + `annotated`.
 
 ### `init`
 

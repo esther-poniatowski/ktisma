@@ -29,6 +29,7 @@ Pure policy layer. Every function is deterministic and side-effect-free: no file
 | `context.py` | Core data types: `SourceContext`, `ToolkitInfo`, `BuildRequest`, `SourceInputs`, `VariantSpec` |
 | `config.py` | Configuration models (`ResolvedConfig`, `ConfigLayer`, `BuildConfig`, `EngineConfig`, `RoutingConfig`), schema validation, merge logic |
 | `diagnostics.py` | `Diagnostic` record and `DiagnosticLevel` enum |
+| `filename_suffix.py` | Grammar of a filename suffix template: the fields `{stem}` and `{variant}` it may hold (`filename_suffix_error()`) |
 | `engine.py` | Engine detection from preamble markers and magic comments (`EngineDecision`) |
 | `routing.py` | Output path resolution from config routes, suffix conventions, and fallback (`RouteDecision`) |
 | `build_dir.py` | Build directory layout planning (`BuildDirPlan`) |
@@ -199,6 +200,7 @@ src/ktisma/
 │   ├── context.py           SourceContext, ToolkitInfo, BuildRequest, SourceInputs, VariantSpec
 │   ├── config.py            ResolvedConfig, ConfigLayer, validation, merge logic
 │   ├── diagnostics.py       Diagnostic, DiagnosticLevel
+│   ├── filename_suffix.py   filename_suffix_error(), fields of a filename suffix
 │   ├── engine.py            EngineDecision, detect_engine(), marker definitions
 │   ├── routing.py           RouteDecision, resolve_route(), suffix conventions
 │   ├── build_dir.py         BuildDirPlan, plan_build_dir()

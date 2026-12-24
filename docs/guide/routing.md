@@ -159,7 +159,7 @@ This ensures the only successful PDF is never lost due to a routing configuratio
 
 ## Variant Output Naming
 
-Variant builds can customize both the filename and the destination. By default, ktisma appends the configured `variant_filename_suffix` template:
+Variant builds can customize both the filename and the destination. By default, ktisma appends the configured `variant_filename_suffix` [template](configuration.md#filename-suffix-templates):
 
 | Base | Variant | Output |
 | --- | --- | --- |

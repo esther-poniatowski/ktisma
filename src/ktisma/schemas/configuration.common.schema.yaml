@@ -12,11 +12,9 @@
 #   validates the merged table under that version, whatever version a nested file declares.
 # - Only the file of the workspace root may set `state_dir`, or `tex` in version 2.
 # - The TeX dependencies of version 2 have distinct names.
-# - The loader formats each filename suffix with the stem `example` and the variant `alt`: the
-#   schema states the form of the replacement fields, and the loader also rejects a field that
-#   these strings cannot fill, such as a format specification that the value rejects
-#   (`{stem:d}`, `{stem.join:d}`), an attribute that the value lacks (`{stem.foo}`), or an index
-#   out of range (`{stem[99]}`) or not an integer (`{stem[a]}`).
+# - The loader rejects a field of a filename suffix whose format specification a string rejects,
+#   such as `{variant:d}` or `{stem:=4}`; the schema states the form of the fields, and so rejects
+#   an attribute, an index, a positional field and a nested field.
 # - The loader reads each file as TOML, where a date or a time is not a string; a validator that
 #   converts it into a string accepts it where the loader rejects it.
 
@@ -142,8 +140,9 @@ $defs:
   filename-suffix:
     type: string
     # Literal text, the escaped braces `{{` and `}}`, and replacement fields that name `stem` or
-    # `variant`, with an optional attribute or index, conversion and format specification.
-    pattern: '^(?:[^{}]|\{\{|\}\}|\{(?:stem|variant)(?:\.[^.\[\]!:{}]+|\[[^\]{}]+\])*(?:![rsa])?(?::[^{}]*)?\})*$'
+    # `variant`, without an attribute or an index, with an optional conversion and format
+    # specification that holds no brace.
+    pattern: '^(?:[^{}]|\{\{|\}\}|\{(?:stem|variant)(?:![rsa])?(?::[^{}]*)?\})*$'
   relative-path:
     type: string
     minLength: 1

@@ -56,6 +56,15 @@ Pure domain model: build context, build-log evaluation, configuration, engine se
    :show-inheritance:
 ```
 
+## Filename suffixes
+
+```{eval-rst}
+.. automodule:: ktisma.domain.filename_suffix
+   :members:
+   :undoc-members:
+   :show-inheritance:
+```
+
 ## Errors
 
 ```{eval-rst}

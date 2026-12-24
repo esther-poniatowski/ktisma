@@ -112,9 +112,18 @@ Valid engine values: `pdflatex`, `lualatex`, `xelatex`, `latex`.
 | `preserve_relative` | boolean | `true` | Preserve relative path structure from source to output. |
 | `collapse_entrypoint_names` | boolean | `false` | Collapse entrypoint filenames into parent directory names. |
 | `entrypoint_names` | array of strings | `["main", "index"]` | Names of entrypoint files, without the extension. The key serves two functions: `collapse_entrypoint_names` [collapses the routes](routing.md#entrypoint-collapse) of these files, and [`batch`](cli-reference.md#batch) builds these files even when they lack a document class or `\begin{document}`. |
-| `default_filename_suffix` | string | `""` | Suffix template appended to non-variant outputs before `.pdf`. Supports `{stem}` and `{variant}` placeholders. |
-| `variant_filename_suffix` | string | `_{variant}` | Default suffix template appended to variant outputs before `.pdf`. Supports `{stem}` and `{variant}` placeholders. |
+| `default_filename_suffix` | string | `""` | Suffix template appended to non-variant outputs before `.pdf`. See [Filename Suffix Templates](#filename-suffix-templates). |
+| `variant_filename_suffix` | string | `_{variant}` | Default suffix template appended to variant outputs before `.pdf`. See [Filename Suffix Templates](#filename-suffix-templates). |
 | `artifact_dirs` | array of strings | `[]` | Workspace-relative glob patterns naming the directories that hold one artifact each; the nearest matching ancestor of a source supplies `{artifact}` in output paths. |
+
+### Filename Suffix Templates
+
+A filename suffix is a template that Ktisma fills before it appends the suffix to the name of an output, ahead of `.pdf`. Three keys hold one: `[routing].default_filename_suffix`, `[routing].variant_filename_suffix` and `variants.<name>.filename_suffix`. The template holds literal text, the escaped braces `{{` and `}}`, and two replacement fields:
+
+- `{stem}`: the name of the source file without its extension.
+- `{variant}`: the name of the variant, empty in a build without a variant.
+
+Each field may carry a conversion, `!s`, `!r` or `!a`, and a format specification of a Python string, such as `{variant:>8}` or `{stem:.3}`. A template outside this form stops the command with exit code `2` and the diagnostic `invalid-template`, which names the key and the template. The form excludes an index or an attribute (`{stem[0]}`, `{variant.upper}`), a positional field (`{}`, `{0}`), an unknown placeholder (`{author}`), a brace inside a format specification (`{stem:{variant}}`), and a format specification that a string rejects (`{stem:d}`). Ktisma reads the fields from the template, so the verdict does not depend on the name of a source or of a variant.
 
 ### `[placeholders]`
 
@@ -157,7 +166,7 @@ filename_suffix = "_handout"
   - `payload`: TeX preamble payload
   - `engine`: variant-specific engine override
   - `output`: variant-specific output directory or explicit output file, resolved relative to the source file directory
-  - `filename_suffix`: variant-specific filename suffix template, overriding `[routing].variant_filename_suffix`
+  - `filename_suffix`: variant-specific [filename suffix template](#filename-suffix-templates), overriding `[routing].variant_filename_suffix`
 
 Variant names must match the pattern `^[a-zA-Z][a-zA-Z0-9_-]*$` and be safe for use in filenames.
 

@@ -741,32 +741,66 @@ class TestPlaceholderConfig:
 
 
 class TestFilenameSuffixTemplate:
-    """A replacement field that a stem and a variant cannot fill yields a diagnostic."""
+    """A filename suffix holds only the fields `{stem}` and `{variant}`, whatever their values."""
 
     @pytest.mark.parametrize(
         "template",
         [
+            "",
+            "_{variant}",
+            "{stem}-{variant}",
+            "{{x}}",
+            "_{variant!s:>4}",
+            "_{stem!r}",
+            "_{stem:.3}",
+            "_{variant:}",
+        ],
+    )
+    def test_field_of_stem_or_variant_is_accepted(self, template: str) -> None:
+        """Literal text, escaped braces and the two fields, with a conversion or a specification."""
+        assert validate_config({"routing": {"variant_filename_suffix": template}}) == []
+
+    @pytest.mark.parametrize(
+        "template",
+        [
+            # Positional and nested fields.
             "{}",
             "{0}",
             "_{stem:{}}",
+            "_{stem:{variant}}",
+            "_{stem:{{}}}",
+            # An index or an attribute, whether or not the sample stem `example` and the sample
+            # variant `alt` could fill it.
+            "{stem[6]}",
+            "{variant[0]}",
+            "{stem[0]}",
+            "{variant.upper}",
             "{stem[99]}",
             "{stem.foo}",
             "{stem[0].x}",
             "{stem[a]}",
             "{stem.join:d}",
+            # An unknown placeholder, conversion or specification, and an unbalanced brace.
+            "_{author}",
+            "_{variant!x}",
+            "_{stem:d}",
+            "_{variant",
+            "_variant}",
         ],
     )
-    def test_unfillable_field_is_reported(self, template: str) -> None:
+    def test_other_field_is_reported(self, template: str) -> None:
+        """Any other template yields one `invalid-template` error naming the key and the template."""
         diags = validate_config({"routing": {"variant_filename_suffix": template}})
         assert [(d.level, d.code) for d in diags] == [(DiagnosticLevel.ERROR, "invalid-template")]
         assert "'routing.variant_filename_suffix'" in diags[0].message
         assert repr(template) in diags[0].message
 
-    def test_unfillable_field_of_a_variant_is_reported(self) -> None:
-        diags = validate_config({"variants": {"handout": {"filename_suffix": "{stem.foo}"}}})
+    def test_other_field_of_a_variant_is_reported(self) -> None:
+        """The suffix of a variant is checked as the suffixes of `[routing]` are."""
+        diags = validate_config({"variants": {"handout": {"filename_suffix": "{variant[0]}"}}})
         assert [(d.level, d.code) for d in diags] == [(DiagnosticLevel.ERROR, "invalid-template")]
         assert "'variants.handout.filename_suffix'" in diags[0].message
-        assert "'{stem.foo}'" in diags[0].message
+        assert "'{variant[0]}'" in diags[0].message
 
 
 def _merged_with_defaults(data: dict) -> dict:

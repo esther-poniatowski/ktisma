@@ -17,6 +17,7 @@ from typing import Any, Optional
 
 from .context import VariantSpec, is_valid_variant_name
 from .diagnostics import Diagnostic, DiagnosticLevel
+from .filename_suffix import filename_suffix_error
 
 # Default state folder of Ktisma, relative to the workspace root: it holds the TeX snapshots, their
 # staging folder, the pointer `tex-current` and the lock of `ktisma tex install`.
@@ -975,37 +976,20 @@ def _validate_filename_suffix_template(
     template: str,
     diagnostics: list[Diagnostic],
 ) -> None:
-    """Report a filename suffix that cannot be formatted with a stem and a variant.
-
-    The template goes through the call that fills it at build time, with the sample stem
-    `example` and the sample variant `alt`, so that nested replacement fields are checked too;
-    an index is checked against the sample values only.
-    """
-    try:
-        template.format(stem="example", variant="alt")
-    except KeyError as exc:
-        message = (
-            f"'{section}' contains unknown placeholder {exc}; "
-            "allowed placeholders are {stem} and {variant}."
-        )
-    except ValueError as exc:
-        message = f"'{section}' is not a valid format string: {exc}."
-    except (AttributeError, IndexError, TypeError) as exc:
-        # A positional field (`{}`, `{0}`), an attribute or an index that a string lacks
-        # (`{stem.foo}`, `{stem[99]}`, `{stem[a]}`), or a specification that the value of an
-        # attribute rejects (`{stem.join:d}`).
-        message = (
-            f"'{section}' contains a replacement field that a stem and a variant "
-            f"cannot fill in {template!r}: {exc}."
-        )
-    else:
+    """Report a filename suffix that holds a field other than `{stem}` and `{variant}`."""
+    reason = filename_suffix_error(template)
+    if reason is None:
         return
     diagnostics.append(
         Diagnostic(
             level=DiagnosticLevel.ERROR,
             component="config",
             code="invalid-template",
-            message=message,
+            message=(
+                f"'{section}' holds the template {template!r}, which {reason}; a filename suffix "
+                "admits only the fields {stem} and {variant}, each with an optional conversion and "
+                "format specification."
+            ),
         )
     )
 

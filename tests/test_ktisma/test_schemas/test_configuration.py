@@ -214,6 +214,24 @@ CASES: list[tuple[str, dict[str, Any], bool]] = [
         v1("routing", "variant_filename_suffix", value="_{stem:{}}"),
         False,
     ),
+    (
+        "suffix with escaped brace in specification",
+        v1("routing", "variant_filename_suffix", value="_{stem:{{}}}"),
+        False,
+    ),
+    *[
+        (f"suffix with {label}", v1("routing", "variant_filename_suffix", value=template), False)
+        for label, template in (
+            ("index within the sample stem", "_{stem[6]}"),
+            ("index within the sample variant", "_{variant[0]}"),
+            ("index beyond the sample stem", "_{stem[99]}"),
+            ("index that a string rejects", "_{stem[a]}"),
+            ("attribute of a string", "_{variant.upper}"),
+            ("attribute that a string lacks", "_{stem.foo}"),
+            ("attribute of an index", "_{stem[0].x}"),
+            ("attribute and format specification", "_{stem.join:d}"),
+        )
+    ],
     ("no artifact folders", v1("routing", "artifact_dirs", value=[]), True),
     ("artifact folders as string", v1("routing", "artifact_dirs", value="artifacts/*"), False),
     ("artifact folder as number", v1("routing", "artifact_dirs", value=[1]), False),
@@ -252,6 +270,11 @@ CASES: list[tuple[str, dict[str, Any], bool]] = [
     (
         "variant suffix with unknown placeholder",
         v1("variants", "handout", "filename_suffix", value="_{author}"),
+        False,
+    ),
+    (
+        "variant suffix with index",
+        v1("variants", "handout", "filename_suffix", value="{variant[0]}"),
         False,
     ),
     ("empty variant table", v1("variants", "handout", value={}), True),
@@ -300,28 +323,8 @@ LOADER_ONLY: list[tuple[str, dict[str, Any], bool]] = [
         True,
     ),
     (
-        "index beyond the sample stem",
-        v1("routing", "variant_filename_suffix", value="_{stem[99]}"),
-        True,
-    ),
-    (
-        "index that a string rejects",
-        v1("routing", "variant_filename_suffix", value="_{stem[a]}"),
-        True,
-    ),
-    (
-        "attribute that a string lacks",
-        v1("routing", "variant_filename_suffix", value="_{stem.foo}"),
-        True,
-    ),
-    (
-        "attribute that a character lacks",
-        v1("routing", "variant_filename_suffix", value="_{stem[0].x}"),
-        True,
-    ),
-    (
-        "format specification that a method rejects",
-        v1("routing", "variant_filename_suffix", value="_{stem.join:d}"),
+        "alignment that a string rejects",
+        v1("routing", "variant_filename_suffix", value="_{stem:=4}"),
         True,
     ),
     (

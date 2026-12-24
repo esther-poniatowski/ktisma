@@ -165,7 +165,7 @@ Variant payloads are passed to `latexmk` via `-usepretex` and `-pretex=<payload>
 Each variant:
 
 - Uses its own build directory: `<source-dir>/.ktisma_build/<stem>-<variant>/`
-- Produces its own output filename using `[routing].variant_filename_suffix` unless overridden
+- Produces its own output filename using the [filename suffix template](configuration.md#filename-suffix-templates) `[routing].variant_filename_suffix` unless overridden
 - May override the routed destination with `variants.<name>.output`
 - Shares the same base build pipeline as the non-variant document
 
