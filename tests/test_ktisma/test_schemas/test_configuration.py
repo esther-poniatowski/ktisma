@@ -207,6 +207,13 @@ CASES: list[tuple[str, dict[str, Any], bool]] = [
         v1("routing", "variant_filename_suffix", value="_{stem:{variant}}"),
         False,
     ),
+    ("suffix with automatic field", v1("routing", "variant_filename_suffix", value="_{}"), False),
+    ("suffix with numbered field", v1("routing", "variant_filename_suffix", value="_{0}"), False),
+    (
+        "suffix with automatic nested field",
+        v1("routing", "variant_filename_suffix", value="_{stem:{}}"),
+        False,
+    ),
     ("no artifact folders", v1("routing", "artifact_dirs", value=[]), True),
     ("artifact folders as string", v1("routing", "artifact_dirs", value="artifacts/*"), False),
     ("artifact folder as number", v1("routing", "artifact_dirs", value=[1]), False),
@@ -290,6 +297,31 @@ LOADER_ONLY: list[tuple[str, dict[str, Any], bool]] = [
     (
         "format specification that a string rejects",
         v1("routing", "variant_filename_suffix", value="_{variant:d}"),
+        True,
+    ),
+    (
+        "index beyond the sample stem",
+        v1("routing", "variant_filename_suffix", value="_{stem[99]}"),
+        True,
+    ),
+    (
+        "index that a string rejects",
+        v1("routing", "variant_filename_suffix", value="_{stem[a]}"),
+        True,
+    ),
+    (
+        "attribute that a string lacks",
+        v1("routing", "variant_filename_suffix", value="_{stem.foo}"),
+        True,
+    ),
+    (
+        "attribute that a character lacks",
+        v1("routing", "variant_filename_suffix", value="_{stem[0].x}"),
+        True,
+    ),
+    (
+        "format specification that a method rejects",
+        v1("routing", "variant_filename_suffix", value="_{stem.join:d}"),
         True,
     ),
     (

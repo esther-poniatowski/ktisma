@@ -740,6 +740,35 @@ class TestPlaceholderConfig:
         assert any(d.code == "type-mismatch" for d in diags)
 
 
+class TestFilenameSuffixTemplate:
+    """A replacement field that a stem and a variant cannot fill yields a diagnostic."""
+
+    @pytest.mark.parametrize(
+        "template",
+        [
+            "{}",
+            "{0}",
+            "_{stem:{}}",
+            "{stem[99]}",
+            "{stem.foo}",
+            "{stem[0].x}",
+            "{stem[a]}",
+            "{stem.join:d}",
+        ],
+    )
+    def test_unfillable_field_is_reported(self, template: str) -> None:
+        diags = validate_config({"routing": {"variant_filename_suffix": template}})
+        assert [(d.level, d.code) for d in diags] == [(DiagnosticLevel.ERROR, "invalid-template")]
+        assert "'routing.variant_filename_suffix'" in diags[0].message
+        assert repr(template) in diags[0].message
+
+    def test_unfillable_field_of_a_variant_is_reported(self) -> None:
+        diags = validate_config({"variants": {"handout": {"filename_suffix": "{stem.foo}"}}})
+        assert [(d.level, d.code) for d in diags] == [(DiagnosticLevel.ERROR, "invalid-template")]
+        assert "'variants.handout.filename_suffix'" in diags[0].message
+        assert "'{stem.foo}'" in diags[0].message
+
+
 def _merged_with_defaults(data: dict) -> dict:
     import copy
 

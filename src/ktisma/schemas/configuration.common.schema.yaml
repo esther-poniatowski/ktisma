@@ -12,9 +12,11 @@
 #   validates the merged table under that version, whatever version a nested file declares.
 # - Only the file of the workspace root may set `state_dir`, or `tex` in version 2.
 # - The TeX dependencies of version 2 have distinct names.
-# - The loader formats each filename suffix with a stem and a variant: the schema states the
-#   replacement fields, and the loader also rejects a format specification that a string does
-#   not accept, such as `{stem:d}`.
+# - The loader formats each filename suffix with the stem `example` and the variant `alt`: the
+#   schema states the form of the replacement fields, and the loader also rejects a field that
+#   these strings cannot fill, such as a format specification that the value rejects
+#   (`{stem:d}`, `{stem.join:d}`), an attribute that the value lacks (`{stem.foo}`), or an index
+#   out of range (`{stem[99]}`) or not an integer (`{stem[a]}`).
 # - The loader reads each file as TOML, where a date or a time is not a string; a validator that
 #   converts it into a string accepts it where the loader rejects it.
 

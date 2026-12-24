@@ -975,30 +975,39 @@ def _validate_filename_suffix_template(
     template: str,
     diagnostics: list[Diagnostic],
 ) -> None:
-    """Report a filename suffix that cannot be formatted with a stem and a variant."""
+    """Report a filename suffix that cannot be formatted with a stem and a variant.
+
+    The template goes through the call that fills it at build time, with the sample stem
+    `example` and the sample variant `alt`, so that nested replacement fields are checked too;
+    an index is checked against the sample values only.
+    """
     try:
         template.format(stem="example", variant="alt")
     except KeyError as exc:
-        diagnostics.append(
-            Diagnostic(
-                level=DiagnosticLevel.ERROR,
-                component="config",
-                code="invalid-template",
-                message=(
-                    f"'{section}' contains unknown placeholder {exc}; "
-                    "allowed placeholders are {stem} and {variant}."
-                ),
-            )
+        message = (
+            f"'{section}' contains unknown placeholder {exc}; "
+            "allowed placeholders are {stem} and {variant}."
         )
     except ValueError as exc:
-        diagnostics.append(
-            Diagnostic(
-                level=DiagnosticLevel.ERROR,
-                component="config",
-                code="invalid-template",
-                message=f"'{section}' is not a valid format string: {exc}.",
-            )
+        message = f"'{section}' is not a valid format string: {exc}."
+    except (AttributeError, IndexError, TypeError) as exc:
+        # A positional field (`{}`, `{0}`), an attribute or an index that a string lacks
+        # (`{stem.foo}`, `{stem[99]}`, `{stem[a]}`), or a specification that the value of an
+        # attribute rejects (`{stem.join:d}`).
+        message = (
+            f"'{section}' contains a replacement field that a stem and a variant "
+            f"cannot fill in {template!r}: {exc}."
         )
+    else:
+        return
+    diagnostics.append(
+        Diagnostic(
+            level=DiagnosticLevel.ERROR,
+            component="config",
+            code="invalid-template",
+            message=message,
+        )
+    )
 
 
 # --- Merge logic ---
