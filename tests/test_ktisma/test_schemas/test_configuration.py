@@ -2,7 +2,7 @@
 
 Each case of `CASES` is the file of a workspace root that a published schema and the loader both
 accept, or both reject. The checks that only the loader makes, which the header of
-`configuration.common.schema.yaml` lists, are the cases of `LOADER_ONLY`: the schemas accept each
+`common.v1.schema.yaml` lists, are the cases of `LOADER_ONLY`: the schemas accept each
 of them and the loader rejects it, so that the list of the header stays exact.
 """
 
@@ -35,7 +35,7 @@ SCHEMA_FILES = {
     "ktisma:configuration@1": "configuration.v1.schema.yaml",
     "ktisma:configuration@2": "configuration.v2.schema.yaml",
 }
-SUPPORT_FILE = "configuration.common.schema.yaml"
+SUPPORT_FILE = "common.v1.schema.yaml"
 
 
 def _read(name: str) -> dict[str, Any]:

@@ -1,7 +1,8 @@
 # Definitions shared by the two versions of the configuration of Ktisma, written as JSON Schema
 # (draft 2020-12) in YAML. The file binds no contract: `configuration.v1.schema.yaml` and
 # `configuration.v2.schema.yaml` reference its definitions, as the loader shares its checks
-# between the two versions.
+# between the two versions. The number in the name of the file counts the versions of this file,
+# apart from the versions of the configuration.
 #
 # The schemas state the keys and the form of each value of one file. The loader also makes six
 # checks that a schema of one file does not state:
@@ -19,7 +20,7 @@
 #   converts it into a string accepts it where the loader rejects it.
 
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: configuration.common.schema.yaml
+$id: common.v1.schema.yaml
 title: Shared definitions of the configuration of Ktisma
 description: The tables and the value forms that both versions of the configuration accept.
 $defs:

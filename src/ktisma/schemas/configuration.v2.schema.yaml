@@ -17,19 +17,19 @@ properties:
   _schema:
     const: ktisma:configuration@2
   state_dir:
-    $ref: configuration.common.schema.yaml#/$defs/state_dir
+    $ref: common.v1.schema.yaml#/$defs/state_dir
   build:
-    $ref: configuration.common.schema.yaml#/$defs/build
+    $ref: common.v1.schema.yaml#/$defs/build
   engines:
-    $ref: configuration.common.schema.yaml#/$defs/engines
+    $ref: common.v1.schema.yaml#/$defs/engines
   routing:
-    $ref: configuration.common.schema.yaml#/$defs/routing
+    $ref: common.v1.schema.yaml#/$defs/routing
   routes:
-    $ref: configuration.common.schema.yaml#/$defs/routes
+    $ref: common.v1.schema.yaml#/$defs/routes
   variants:
-    $ref: configuration.common.schema.yaml#/$defs/variants
+    $ref: common.v1.schema.yaml#/$defs/variants
   placeholders:
-    $ref: configuration.common.schema.yaml#/$defs/placeholders
+    $ref: common.v1.schema.yaml#/$defs/placeholders
   tex:
     type: object
     additionalProperties: false
@@ -69,5 +69,5 @@ $defs:
         minItems: 1
         uniqueItems: true
         items:
-          $ref: configuration.common.schema.yaml#/$defs/relative-path
+          $ref: common.v1.schema.yaml#/$defs/relative-path
         description: The entry points that the package supplies in the installed TeX tree.
