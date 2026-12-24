@@ -1,7 +1,7 @@
 # Schema of version 2 of the configuration of Ktisma, a file `ktisma.toml`, written as JSON Schema
 # (draft 2020-12) in YAML. The schema states the keys of one file; version 2 adds the table `tex`
 # to the keys of version 1. The other tables and the value forms are defined in
-# `configuration.common.schema.yaml`, whose header lists the checks that only the loader makes.
+# `common.v1.schema.yaml`, whose header lists the checks that only the loader makes.
 
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: configuration.v2.schema.yaml
