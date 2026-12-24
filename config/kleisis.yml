@@ -1,0 +1,10 @@
+# Configuration of Kleisis for the schemas of Ktisma; generated files remain outside it.
+_schema: kleisis:configuration@1
+
+paths:
+  owned_schemas: src/ktisma/schemas
+  registry: specs/schema-registry.yml
+
+exports:
+  - ktisma:configuration@1
+  - ktisma:configuration@2

@@ -45,7 +45,7 @@ LaTeX projects in shared workspaces (teaching, research groups) accumulate per-e
 - [x] **Doctor**: Verify prerequisites (latexmk, engines) in one command.
 - [x] **Batch**: Build all entrypoint `.tex` files in a directory tree.
 - [x] **Variants**: Build configured variants (e.g., review markup) alongside the default output.
-- [x] **Layered configuration**: Workspace, project, and per-file `ktisma.toml` overlays with deterministic merge semantics, each found at the places searched by [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md).
+- [x] **Layered configuration**: Workspace, project, and per-file `ktisma.toml` overlays with deterministic merge semantics, each found at the places searched by [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). Ktisma publishes the [schemas of the format](src/ktisma/schemas/), `ktisma:configuration@1` and `ktisma:configuration@2`, through the registry `specs/schema-registry.yml`, so that a consumer materializes them with Kleisis and validates its files against them.
 - [x] **Editor integration**: VS Code / LaTeX Workshop recipes, latexmkrc migration.
 
 ---

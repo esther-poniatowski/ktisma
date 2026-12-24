@@ -1,0 +1,149 @@
+# Definitions shared by the two versions of the configuration of Ktisma, written as JSON Schema
+# (draft 2020-12) in YAML. The file binds no contract: `configuration.v1.schema.yaml` and
+# `configuration.v2.schema.yaml` reference its definitions, as the loader shares its checks
+# between the two versions.
+#
+# The schemas state the keys and the form of each value of one file. The loader also makes six
+# checks that a schema of one file does not state:
+#
+# - The outermost file of a workspace must declare `_schema`, and the file of a nested folder may
+#   omit it; a file without the key binds no contract, so that no schema reaches it.
+# - The outermost file fixes the version of the workspace: the loader merges the layers and
+#   validates the merged table under that version, whatever version a nested file declares.
+# - Only the file of the workspace root may set `state_dir`, or `tex` in version 2.
+# - The TeX dependencies of version 2 have distinct names.
+# - The loader formats each filename suffix with a stem and a variant: the schema states the
+#   replacement fields, and the loader also rejects a format specification that a string does
+#   not accept, such as `{stem:d}`.
+# - The loader reads each file as TOML, where a date or a time is not a string; a validator that
+#   converts it into a string accepts it where the loader rejects it.
+
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: configuration.common.schema.yaml
+title: Shared definitions of the configuration of Ktisma
+description: The tables and the value forms that both versions of the configuration accept.
+$defs:
+  state_dir:
+    $ref: '#/$defs/relative-path'
+    # At least one segment other than `.`, so that the path names a folder below the root.
+    pattern: '^(?:[\s\S]*/)?(?!\.(?![^/]))[^/]'
+    description: >-
+      The state folder of the workspace, relative to the workspace root; accepted in the file of
+      the workspace root only.
+  build:
+    type: object
+    additionalProperties: false
+    description: The build directory, its cleanup, and SyncTeX.
+    properties:
+      out_dir_name:
+        type: string
+        description: The name of the build directory created inside the source directory.
+      cleanup:
+        enum: [never, on_success, on_output_success, always]
+        description: The condition under which a build directory is removed after a build.
+      synctex:
+        type: boolean
+        description: Whether a build writes SyncTeX data.
+  engines:
+    type: object
+    additionalProperties: false
+    description: The engine of a source whose preamble does not determine one.
+    properties:
+      default:
+        $ref: '#/$defs/engine'
+        description: The engine of a source without an engine marker.
+      modern_default:
+        $ref: '#/$defs/engine'
+        description: The engine of a source whose markers fit both XeLaTeX and LuaLaTeX.
+      strict_detection:
+        type: boolean
+        description: Whether markers that fit both XeLaTeX and LuaLaTeX stop the build.
+  routing:
+    type: object
+    additionalProperties: false
+    description: The derivation of a destination from the place of a source.
+    properties:
+      source_suffix:
+        type: string
+        description: The suffix of a source folder.
+      output_suffix:
+        type: string
+        description: The suffix of the output folder that corresponds to a source folder.
+      preserve_relative:
+        type: boolean
+        description: Whether the destination keeps the relative path of the source.
+      collapse_entrypoint_names:
+        type: boolean
+        description: Whether the name of an entry point is replaced by the name of its folder.
+      entrypoint_names:
+        type: array
+        items:
+          type: string
+        description: The names of the entry points, without the extension.
+      default_filename_suffix:
+        $ref: '#/$defs/filename-suffix'
+        description: The suffix appended to the name of an output that no variant builds.
+      variant_filename_suffix:
+        $ref: '#/$defs/filename-suffix'
+        description: The suffix appended to the name of the output of a variant.
+      artifact_dirs:
+        type: array
+        items:
+          type: string
+        description: >-
+          Glob patterns, relative to the workspace root, of the folders that hold one artifact
+          each.
+  routes:
+    type: object
+    additionalProperties:
+      type: string
+    description: The destination of each pattern of sources.
+  variants:
+    type: object
+    propertyNames:
+      pattern: '^[a-zA-Z][a-zA-Z0-9_-]*$'
+    additionalProperties:
+      oneOf:
+        - type: string
+          description: The TeX code executed before the source.
+        - $ref: '#/$defs/variant'
+    description: The named variants of a build, each given by its TeX code or by a table.
+  variant:
+    type: object
+    additionalProperties: false
+    properties:
+      payload:
+        type: string
+        description: The TeX code executed before the source.
+      engine:
+        $ref: '#/$defs/engine'
+        description: The engine of the variant.
+      output:
+        type: string
+        description: The output folder or the output file of the variant.
+      filename_suffix:
+        $ref: '#/$defs/filename-suffix'
+        description: The suffix appended to the name of the output of the variant.
+  placeholders:
+    type: object
+    propertyNames:
+      pattern: '^[A-Za-z_][A-Za-z0-9_-]*$'
+      not:
+        enum: [stem, artifact, variant]
+    additionalProperties:
+      type: string
+    description: >-
+      The values substituted for user-defined placeholders in output paths; a name may not
+      shadow a placeholder that Ktisma derives.
+  engine:
+    enum: [pdflatex, lualatex, xelatex, latex]
+  filename-suffix:
+    type: string
+    # Literal text, the escaped braces `{{` and `}}`, and replacement fields that name `stem` or
+    # `variant`, with an optional attribute or index, conversion and format specification.
+    pattern: '^(?:[^{}]|\{\{|\}\}|\{(?:stem|variant)(?:\.[^.\[\]!:{}]+|\[[^\]{}]+\])*(?:![rsa])?(?::[^{}]*)?\})*$'
+  relative-path:
+    type: string
+    minLength: 1
+    # Not absolute, and no segment `..`.
+    pattern: '^(?!/)(?!(?:[\s\S]*/)?\.\.(?![^/]))'

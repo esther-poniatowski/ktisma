@@ -1,0 +1,31 @@
+# Schema of version 1 of the configuration of Ktisma, a file `ktisma.toml`, written as JSON Schema
+# (draft 2020-12) in YAML. The schema states the keys of one file; the tables and the value forms
+# are defined in `configuration.common.schema.yaml`, which version 2 shares, and whose header lists
+# the checks that only the loader makes.
+
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: configuration.v1.schema.yaml
+title: Configuration of Ktisma, version 1
+description: >-
+  One layer of the configuration of a workspace: the state folder, the build directory, the
+  engines, the routing of outputs, the routes, the variants and the placeholders.
+type: object
+additionalProperties: false
+required: [_schema]
+properties:
+  _schema:
+    const: ktisma:configuration@1
+  state_dir:
+    $ref: configuration.common.schema.yaml#/$defs/state_dir
+  build:
+    $ref: configuration.common.schema.yaml#/$defs/build
+  engines:
+    $ref: configuration.common.schema.yaml#/$defs/engines
+  routing:
+    $ref: configuration.common.schema.yaml#/$defs/routing
+  routes:
+    $ref: configuration.common.schema.yaml#/$defs/routes
+  variants:
+    $ref: configuration.common.schema.yaml#/$defs/variants
+  placeholders:
+    $ref: configuration.common.schema.yaml#/$defs/placeholders

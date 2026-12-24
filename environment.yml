@@ -13,6 +13,7 @@ dependencies:
   - pylint==4.1.3
   - pyright
   # Testing
+  - jsonschema
   - pytest
   - pytest-mock
   - pytest-cov

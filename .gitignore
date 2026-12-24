@@ -28,6 +28,7 @@ htmlcov/
 ## Tool Caches
 .pytest_cache/
 .mypy_cache/
+.kleisis/
 
 ## Jupyter Notebook
 .ipynb_checkpoints/
