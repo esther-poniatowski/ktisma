@@ -987,8 +987,8 @@ def _validate_filename_suffix_template(
             code="invalid-template",
             message=(
                 f"'{section}' holds the template {template!r}, which {reason}; a filename suffix "
-                "admits only the fields {stem} and {variant}, each with an optional conversion and "
-                "format specification."
+                "admits only the fields {stem} and {variant}, each with an optional format "
+                "specification and no conversion."
             ),
         )
     )

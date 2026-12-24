@@ -15,7 +15,7 @@
 # - The TeX dependencies of version 2 have distinct names.
 # - The loader rejects a field of a filename suffix whose format specification a string rejects,
 #   such as `{variant:d}` or `{stem:=4}`; the schema states the form of the fields, and so rejects
-#   an attribute, an index, a positional field and a nested field.
+#   an attribute, an index, a conversion, a positional field and a nested field.
 # - The loader reads each file as TOML, where a date or a time is not a string; a validator that
 #   converts it into a string accepts it where the loader rejects it.
 
@@ -141,9 +141,9 @@ $defs:
   filename-suffix:
     type: string
     # Literal text, the escaped braces `{{` and `}}`, and replacement fields that name `stem` or
-    # `variant`, without an attribute or an index, with an optional conversion and format
+    # `variant`, without an attribute, an index or a conversion, with an optional format
     # specification that holds no brace.
-    pattern: '^(?:[^{}]|\{\{|\}\}|\{(?:stem|variant)(?:![rsa])?(?::[^{}]*)?\})*$'
+    pattern: '^(?:[^{}]|\{\{|\}\}|\{(?:stem|variant)(?::[^{}]*)?\})*$'
   relative-path:
     type: string
     minLength: 1

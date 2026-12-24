@@ -3,8 +3,9 @@
 A build fills the template with the stem of its source and the name of its variant, empty in a
 build without a variant, and appends the result to the name of the output. The template holds
 literal text, the escaped braces `{{` and `}}`, and the replacement fields `{stem}` and
-`{variant}`, each with an optional conversion and format specification. The fields are read from
-the template, so that the verdict holds for every stem and every variant.
+`{variant}`, each with an optional format specification. A field admits no conversion: `!r` and
+`!a` would put quote characters into the name of the output, and `!s` changes no string. The
+fields are read from the template, so that the verdict holds for every stem and every variant.
 """
 
 from __future__ import annotations
@@ -14,7 +15,6 @@ import string
 from typing import Optional
 
 FILENAME_SUFFIX_FIELDS: frozenset[str] = frozenset({"stem", "variant"})
-CONVERSIONS: frozenset[str] = frozenset({"r", "s", "a"})
 
 
 def filename_suffix_error(template: str) -> Optional[str]:
@@ -33,8 +33,8 @@ def filename_suffix_error(template: str) -> Optional[str]:
     for name, conversion, spec in fields:
         if name not in FILENAME_SUFFIX_FIELDS:
             return _field_name_error(name)
-        if conversion is not None and conversion not in CONVERSIONS:
-            return f"contains the unknown conversion '!{conversion}'"
+        if conversion is not None:
+            return f"contains the conversion '!{conversion}'"
         # A nested field, and an escaped brace, would make the specification depend on a value.
         if "{" in spec or "}" in spec:
             return f"contains a brace in the format specification {spec!r}"

@@ -750,14 +750,13 @@ class TestFilenameSuffixTemplate:
             "_{variant}",
             "{stem}-{variant}",
             "{{x}}",
-            "_{variant!s:>4}",
-            "_{stem!r}",
+            "_{variant:>4}",
             "_{stem:.3}",
             "_{variant:}",
         ],
     )
     def test_field_of_stem_or_variant_is_accepted(self, template: str) -> None:
-        """Literal text, escaped braces and the two fields, with a conversion or a specification."""
+        """Literal text, escaped braces and the two fields, each with an optional specification."""
         assert validate_config({"routing": {"variant_filename_suffix": template}}) == []
 
     @pytest.mark.parametrize(
@@ -780,9 +779,15 @@ class TestFilenameSuffixTemplate:
             "{stem[0].x}",
             "{stem[a]}",
             "{stem.join:d}",
-            # An unknown placeholder, conversion or specification, and an unbalanced brace.
-            "_{author}",
+            # A conversion, known to Python or not: `!r` and `!a` put quote characters into the
+            # name, and `!s` changes no string.
+            "_{stem!r}",
+            "_{variant!s}",
+            "_{variant!a}",
+            "_{variant!s:>4}",
             "_{variant!x}",
+            # An unknown placeholder or specification, and an unbalanced brace.
+            "_{author}",
             "_{stem:d}",
             "_{variant",
             "_variant}",
@@ -794,6 +799,14 @@ class TestFilenameSuffixTemplate:
         assert [(d.level, d.code) for d in diags] == [(DiagnosticLevel.ERROR, "invalid-template")]
         assert "'routing.variant_filename_suffix'" in diags[0].message
         assert repr(template) in diags[0].message
+
+    @pytest.mark.parametrize("conversion", ["r", "s", "a", "x"])
+    def test_conversion_is_named(self, conversion: str) -> None:
+        """The diagnostic of a conversion names the conversion that the template holds."""
+        template = f"_{{variant!{conversion}}}"
+        diags = validate_config({"routing": {"variant_filename_suffix": template}})
+        assert [d.code for d in diags] == ["invalid-template"]
+        assert f"contains the conversion '!{conversion}'" in diags[0].message
 
     def test_other_field_of_a_variant_is_reported(self) -> None:
         """The suffix of a variant is checked as the suffixes of `[routing]` are."""

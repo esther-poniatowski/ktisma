@@ -182,10 +182,18 @@ CASES: list[tuple[str, dict[str, Any], bool]] = [
     ],
     ("suffix with escaped braces", v1("routing", "default_filename_suffix", value="{{x}}"), True),
     (
-        "suffix with conversion and specification",
-        v1("routing", "variant_filename_suffix", value="_{variant!s:>4}"),
+        "suffix with specification",
+        v1("routing", "variant_filename_suffix", value="_{variant:>4}"),
         True,
     ),
+    *[
+        (
+            f"suffix with conversion {template}",
+            v1("routing", "variant_filename_suffix", value=template),
+            False,
+        )
+        for template in ("_{stem!r}", "_{variant!s}", "_{variant!a}", "_{variant!s:>4}")
+    ],
     (
         "suffix with unknown placeholder",
         v1("routing", "default_filename_suffix", value="_{author}"),

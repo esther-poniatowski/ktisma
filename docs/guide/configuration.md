@@ -123,7 +123,7 @@ A filename suffix is a template that Ktisma fills before it appends the suffix t
 - `{stem}`: the name of the source file without its extension.
 - `{variant}`: the name of the variant, empty in a build without a variant.
 
-Each field may carry a conversion, `!s`, `!r` or `!a`, and a format specification of a Python string, such as `{variant:>8}` or `{stem:.3}`. A template outside this form stops the command with exit code `2` and the diagnostic `invalid-template`, which names the key and the template. The form excludes an index or an attribute (`{stem[0]}`, `{variant.upper}`), a positional field (`{}`, `{0}`), an unknown placeholder (`{author}`), a brace inside a format specification (`{stem:{variant}}`), and a format specification that a string rejects (`{stem:d}`). Ktisma reads the fields from the template, so the verdict does not depend on the name of a source or of a variant.
+Each field may carry a format specification of a Python string, such as `{variant:>8}` or `{stem:.3}`, but no conversion: `!r` and `!a` would put quote characters into the name of the output, and `!s` changes no string. A template outside this form stops the command with exit code `2` and the diagnostic `invalid-template`, which names the key and the template. The form excludes an index or an attribute (`{stem[0]}`, `{variant.upper}`), a conversion (`{stem!r}`, `{variant!s}`), a positional field (`{}`, `{0}`), an unknown placeholder (`{author}`), a brace inside a format specification (`{stem:{variant}}`), and a format specification that a string rejects (`{stem:d}`). Ktisma reads the fields from the template, so the verdict does not depend on the name of a source or of a variant.
 
 ### `[placeholders]`
 
