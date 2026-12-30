@@ -11,6 +11,7 @@
   * [Build context](domain.md#module-ktisma.domain.context)
   * [Diagnostics](domain.md#module-ktisma.domain.diagnostics)
   * [Engine selection](domain.md#module-ktisma.domain.engine)
+  * [Filename suffixes](domain.md#module-ktisma.domain.filename_suffix)
   * [Errors](domain.md#module-ktisma.domain.errors)
   * [Exit codes](domain.md#module-ktisma.domain.exit_codes)
   * [Routing](domain.md#module-ktisma.domain.routing)

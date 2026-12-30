@@ -2,8 +2,7 @@
 
 # Infrastructure
 
-Infrastructure adapters: config loading, latexmk invocation, file locks,
-materialization, prerequisite probing, source reading, and workspace ops.
+Infrastructure adapters: config loading, latexmk invocation, file locks, materialization, prerequisite probing, source reading, and workspace ops.
 
 <a id="module-ktisma.infra.config_loader"></a>
 

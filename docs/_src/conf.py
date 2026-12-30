@@ -132,3 +132,16 @@ def setup(app):
 
     MarkdownTranslator.visit_abbreviation = visit_abbreviation
     MarkdownTranslator.depart_abbreviation = depart_abbreviation
+
+    # autodoc reads the signature of an Enum class from EnumType.__call__, so every
+    # Enum page would show `(value, names=<not given>, *values, ...)`. A caller only
+    # looks up a member by its value, and the members are listed below the class.
+
+    import enum
+
+    def drop_enum_signature(_app, what, _name, obj, _options, _signature, return_annotation):
+        if what == "class" and isinstance(obj, type) and issubclass(obj, enum.Enum):
+            return "", return_annotation
+        return None
+
+    app.connect("autodoc-process-signature", drop_enum_signature)

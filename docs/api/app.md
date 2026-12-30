@@ -2,8 +2,7 @@
 
 # Application
 
-Application services: build, clean, build-log checks, doctor, inspect, batch,
-variants, configuration, and the service protocols.
+Application services: build, clean, build-log checks, doctor, inspect, batch, variants, configuration, and the service protocols.
 
 <a id="module-ktisma.app.build"></a>
 

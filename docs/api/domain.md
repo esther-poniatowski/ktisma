@@ -2,8 +2,7 @@
 
 # Domain
 
-Pure domain model: build context, build-log evaluation, configuration, engine
-selection, routing, and error vocabulary. No I/O.
+Pure domain model: build context, build-log evaluation, configuration, engine selection, routing, and error vocabulary. No I/O.
 
 <a id="module-ktisma.domain.build_dir"></a>
 
@@ -162,7 +161,7 @@ resolve_config converts the validated table into typed values.
 
 <a id="ktisma.domain.config.CleanupPolicy"></a>
 
-### *class* ktisma.domain.config.CleanupPolicy(\*values)
+### *class* ktisma.domain.config.CleanupPolicy
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
@@ -650,7 +649,7 @@ Messages that the use-cases return to their caller, in place of printing them.
 
 <a id="ktisma.domain.diagnostics.DiagnosticLevel"></a>
 
-### *class* ktisma.domain.diagnostics.DiagnosticLevel(\*values)
+### *class* ktisma.domain.diagnostics.DiagnosticLevel
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
@@ -774,6 +773,29 @@ Detection steps per roadmap:
 3. Handle ambiguous markers.
 4. Fall back to config default.
 
+<a id="module-ktisma.domain.filename_suffix"></a>
+
+<a id="filename-suffixes"></a>
+
+## Filename suffixes
+
+Grammar of a filename suffix, the template that names the output of a build.
+
+A build fills the template with the stem of its source and the name of its variant, empty in a
+build without a variant, and appends the result to the name of the output. The template holds
+literal text, the escaped braces {{ and }}, and the replacement fields {stem} and
+{variant}, each with an optional format specification. A field admits no conversion: !r and
+!a would put quote characters into the name of the output, and !s changes no string. The
+fields are read from the template, so that the verdict holds for every stem and every variant.
+
+<a id="ktisma.domain.filename_suffix.filename_suffix_error"></a>
+
+### ktisma.domain.filename_suffix.filename_suffix_error(template)
+
+Return why a filename suffix is rejected, or None when it is accepted.
+
+The reason is a predicate on the template, such as contains the positional field {0}.
+
 <a id="module-ktisma.domain.errors"></a>
 
 <a id="errors"></a>
@@ -832,7 +854,7 @@ Exit codes of the command line, which form a public interface.
 
 <a id="ktisma.domain.exit_codes.ExitCode"></a>
 
-### *class* ktisma.domain.exit_codes.ExitCode(\*values)
+### *class* ktisma.domain.exit_codes.ExitCode
 
 Bases: [`IntEnum`](https://docs.python.org/3/library/enum.html#enum.IntEnum)
 
