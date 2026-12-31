@@ -24,6 +24,11 @@ $id: common.v1.schema.yaml
 title: Shared definitions of the configuration of Ktisma
 description: The tables and the value forms that both versions of the configuration accept.
 $defs:
+  root:
+    type: boolean
+    description: >-
+      Whether the folder of the file is a workspace root: the search of the root stops at the
+      nearest file that sets the key to true, so that a nested project keeps its own workspace.
   state_dir:
     $ref: '#/$defs/relative-path'
     # At least one segment other than `.`, so that the path names a folder below the root.

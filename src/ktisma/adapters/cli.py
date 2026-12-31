@@ -61,8 +61,8 @@ def _add_root_option(parser: argparse.ArgumentParser) -> None:
         metavar="PATH",
         help=(
             f"Workspace root folder, relative to the current folder; by default the folder of "
-            f"{TOOL.variable}, else the outermost folder holding {CONFIG_FILENAME}, else the "
-            "current folder"
+            f"{TOOL.variable}, else the nearest folder whose {CONFIG_FILENAME} sets root = true, "
+            f"else the outermost folder holding {CONFIG_FILENAME}, else the current folder"
         ),
     )
 

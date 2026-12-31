@@ -72,9 +72,30 @@ def load_resolved_config(
 # Keys that only the configuration file of the workspace root may set, since each one governs the
 # whole workspace: the TeX dependencies and the state folder that holds their snapshots.
 _ROOT_ONLY_KEYS: dict[str, tuple[str, str]] = {
-    "state_dir": ("state-dir-not-root", "The state folder may be set"),
-    "tex": ("tex-dependencies-not-root", "TeX dependencies may be declared"),
+    "state_dir": ("state-dir-not-root", "The state folder belongs"),
+    "tex": ("tex-dependencies-not-root", "TeX dependencies belong"),
 }
+
+
+def check_root_only_keys(
+    workspace_root: Path, scope_dir: Path, config_loader: ConfigLoader
+) -> None:
+    """Reject a workspace-wide key in a file between the workspace root and ``scope_dir``.
+
+    A command that names no source, such as ``ktisma tex install``, reads the file of the root only.
+    The check reads the files between the root and the current folder as well, so that such a
+    command stops where a build of a source in that folder stops, instead of acting on the
+    dependencies of the root. The other keys of those files are neither merged nor validated.
+
+    Raises:
+        ConfigError: A file below the root sets a key that only the file of the root sets.
+    """
+    diagnostics = _validate_root_only_keys(config_loader.load_layers(workspace_root, scope_dir))
+    if diagnostics:
+        raise ConfigError(
+            "Configuration validation failed with " f"{len(diagnostics)} error(s).",
+            diagnostics=diagnostics,
+        )
 
 
 def _validate_root_only_keys(layers: list[ConfigLayer]) -> list[Diagnostic]:
@@ -92,8 +113,10 @@ def _validate_root_only_keys(layers: list[ConfigLayer]) -> list[Diagnostic]:
                     component="config",
                     code=code,
                     message=(
-                        f"{subject} only in the configuration file of the workspace root; "
-                        f"found '{key}' in {layer.label}."
+                        f"{subject} to the configuration file of the workspace root only; "
+                        f"found '{key}' in {layer.label}. To make the folder of that file a "
+                        "workspace of its own, set 'root = true' in the file; to take that "
+                        "folder as the root of one command, pass it as '--root'."
                     ),
                 )
             )

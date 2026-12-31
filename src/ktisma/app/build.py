@@ -11,11 +11,18 @@ import json
 import shutil
 import signal
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Mapping, Optional
 
-from ..domain.build_dir import BuildDirPlan, plan_build_dir
+from ..domain.build_dir import (
+    TEX_ENVIRONMENT_KEY,
+    BuildDirPlan,
+    latexmk_database,
+    plan_build_dir,
+    requires_full_run,
+    tex_environment,
+)
 from ..domain.config import VALID_ENGINES, CleanupPolicy, ConfigLayer, ResolvedConfig
 from ..domain.context import (
     BuildRequest,
@@ -122,7 +129,7 @@ def execute_build(
             diagnostics=all_diagnostics,
         )
 
-    backend_environment: Optional[Mapping[str, str]] = None
+    tex_session = _TexSession(variables=None, environment=tex_environment(None))
     if config.tex.dependencies:
         if services.tex_runtime_verifier is None:
             all_diagnostics.append(
@@ -153,7 +160,10 @@ def execute_build(
                 build_plan=build_plan,
                 diagnostics=all_diagnostics,
             )
-        backend_environment = {"TEXMFHOME": str(runtime_check.texmf_root.resolve())}
+        tex_session = _TexSession(
+            variables={"TEXMFHOME": str(runtime_check.texmf_root.resolve())},
+            environment=tex_environment(runtime_check.digest),
+        )
 
     if request.dry_run:
         return BuildResult(
@@ -182,7 +192,10 @@ def execute_build(
         mode = "watch" if request.watch else "build"
         services.lock_manager.acquire(build_plan.lock_file, ctx.source_file, mode)
         lock_acquired = True
-        _write_build_metadata(build_plan, ctx, variant, services.workspace_ops)
+        tex_session = _decide_full_run(tex_session, build_plan, services.workspace_ops)
+        _write_build_metadata(
+            build_plan, ctx, variant, services.workspace_ops, tex_session.recorded
+        )
     except LockContention as exc:
         all_diagnostics.extend(exc.diagnostics)
         all_diagnostics.append(
@@ -204,6 +217,8 @@ def execute_build(
     try:
         _quarantine_stale_artifacts(ctx, build_plan, all_diagnostics)
         extra_args = _build_extra_args(variant)
+        if tex_session.force_full:
+            all_diagnostics.append(_full_run_diagnostic(tex_session))
 
         if request.watch:
             return _execute_watch(
@@ -213,11 +228,9 @@ def execute_build(
                 route_decision=route_decision,
                 build_plan=build_plan,
                 variant=variant,
-                backend_runner=services.backend_runner,
-                materializer=services.materializer,
-                post_processor=services.post_processor,
+                services=services,
                 diagnostics=all_diagnostics,
-                backend_environment=backend_environment,
+                tex_session=tex_session,
             )
 
         backend_result = services.backend_runner.compile(
@@ -226,9 +239,14 @@ def execute_build(
             engine=engine_decision.engine,
             synctex=config.build.synctex,
             extra_args=extra_args,
-            environment=backend_environment,
+            environment=tex_session.variables,
+            force_full=tex_session.force_full,
         )
         all_diagnostics.extend(backend_result.diagnostics)
+        if backend_result.success:
+            _write_build_metadata(
+                build_plan, ctx, variant, services.workspace_ops, tex_session.environment
+            )
 
         if not backend_result.success:
             return BuildResult(
@@ -304,21 +322,25 @@ def _execute_watch(
     route_decision: RouteDecision,
     build_plan: BuildDirPlan,
     variant: Optional[VariantSpec],
-    backend_runner: BackendRunner,
-    materializer: Materializer,
-    post_processor: Optional[PostProcessor],
+    services: BuildServices,
     diagnostics: list[Diagnostic],
-    backend_environment: Optional[Mapping[str, str]],
+    tex_session: _TexSession,
 ) -> BuildResult:
-    """Execute watch mode with a long-lived backend session."""
-    session = backend_runner.start_watch(
+    """Execute watch mode with a long-lived backend session.
+
+    The check of the TeX environment runs once, at the start of the session: the environment of
+    the session is fixed, so a snapshot selected during the session takes effect at the next one.
+    """
+    session = services.backend_runner.start_watch(
         source_file=ctx.source_file,
         build_dir=build_plan.build_dir,
         engine=engine_decision.engine,
         synctex=config.build.synctex,
         extra_args=_build_extra_args(variant),
-        environment=backend_environment,
+        environment=tex_session.variables,
+        force_full=tex_session.force_full,
     )
+    environment_recorded = False
     produced_paths: list[Path] = []
     last_backend_result: Optional[BackendResult] = None
     signal_exit_code: Optional[int] = None
@@ -352,6 +374,11 @@ def _execute_watch(
 
             last_backend_result = update.result
             diagnostics.extend(update.result.diagnostics)
+            if update.result.success and not environment_recorded:
+                _write_build_metadata(
+                    build_plan, ctx, variant, services.workspace_ops, tex_session.environment
+                )
+                environment_recorded = True
 
             if update.result.success and update.result.pdf_path is not None:
                 materialized = _materialize_output(
@@ -359,8 +386,8 @@ def _execute_watch(
                     destination=route_decision.destination,
                     ctx=ctx,
                     variant=variant,
-                    materializer=materializer,
-                    post_processor=post_processor,
+                    materializer=services.materializer,
+                    post_processor=services.post_processor,
                     diagnostics=diagnostics,
                 )
                 if not materialized:
@@ -704,21 +731,91 @@ def _resolve_output_override(
     return override_path
 
 
+@dataclass(frozen=True)
+class _TexSession:
+    """TeX environment of one build, and the decision of a full run of latexmk.
+
+    ``variables`` holds the environment variables passed to latexmk, ``environment`` names the
+    current TeX environment, ``recorded`` names the one recorded by the last successful build of
+    the build directory, and ``force_full`` states whether latexmk reruns every step.
+    """
+
+    variables: Optional[Mapping[str, str]]
+    environment: str
+    recorded: Optional[str] = None
+    force_full: bool = False
+
+
 def _write_build_metadata(
     build_plan: BuildDirPlan,
     ctx: SourceContext,
     variant: Optional[VariantSpec],
     workspace_ops: WorkspaceOps,
+    environment: Optional[str] = None,
 ) -> None:
-    """Record the source and the variant of a build directory.
+    """Record the source, the variant and the TeX environment of a build directory.
 
-    ``ktisma clean`` reads this record to recognize the variant directories of a source.
+    ``ktisma clean`` reads this record to recognize the variant directories of a source. The TeX
+    environment is the one of the last successful build, so a failed or interrupted build leaves
+    the former value, and the next build reruns every step again.
     """
-    payload = {
+    payload: dict[str, object] = {
         "source": _canonical_source_identity(ctx.source_file),
         "variant": variant.name if variant is not None else None,
     }
+    if environment is not None:
+        payload[TEX_ENVIRONMENT_KEY] = environment
     workspace_ops.write_text(build_plan.metadata_file, json.dumps(payload, indent=2))
+
+
+def _decide_full_run(
+    tex_session: _TexSession, build_plan: BuildDirPlan, workspace_ops: WorkspaceOps
+) -> _TexSession:
+    """Return the session with its recorded TeX environment and its decision of a full run."""
+    recorded = _recorded_tex_environment(build_plan, workspace_ops)
+    has_database = workspace_ops.path_exists(latexmk_database(build_plan))
+    return replace(
+        tex_session,
+        recorded=recorded,
+        force_full=requires_full_run(recorded, tex_session.environment, has_database),
+    )
+
+
+def _recorded_tex_environment(
+    build_plan: BuildDirPlan, workspace_ops: WorkspaceOps
+) -> Optional[str]:
+    """Return the TeX environment recorded by the last successful build, or None without one."""
+    if not workspace_ops.path_exists(build_plan.metadata_file):
+        return None
+    try:
+        metadata = json.loads(workspace_ops.read_text(build_plan.metadata_file))
+    except (OSError, ValueError):
+        return None
+    recorded = metadata.get(TEX_ENVIRONMENT_KEY) if isinstance(metadata, dict) else None
+    return recorded if isinstance(recorded, str) else None
+
+
+def _full_run_diagnostic(tex_session: _TexSession) -> Diagnostic:
+    """Report why latexmk reruns every step of the build."""
+    if tex_session.recorded is None:
+        reason = "no earlier build of this source recorded its TeX environment"
+    else:
+        reason = (
+            f"the TeX environment changed since the last successful build, from "
+            f"{_short_environment(tex_session.recorded)} to "
+            f"{_short_environment(tex_session.environment)}"
+        )
+    return Diagnostic(
+        level=DiagnosticLevel.INFO,
+        component="build",
+        code="full-run",
+        message=f"latexmk reruns every step: {reason}.",
+    )
+
+
+def _short_environment(environment: str) -> str:
+    """Return a TeX environment as it reads in a message: a snapshot digest is cut to 12 digits."""
+    return f"snapshot {environment[:12]}" if len(environment) == 64 else environment
 
 
 def _canonical_source_identity(source_file: Path) -> str:

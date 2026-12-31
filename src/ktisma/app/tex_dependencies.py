@@ -110,9 +110,11 @@ class ConfiguredTexRuntimeVerifier:
     def verify(self, workspace_root: Path) -> TexRuntimeCheck:
         """Check the selected snapshot, and return its TeX tree only when the check succeeds."""
         result = execute_tex_check(workspace_root, self.services)
+        success = result.exit_code == ExitCode.SUCCESS
         return TexRuntimeCheck(
-            texmf_root=(result.texmf_root if result.exit_code == ExitCode.SUCCESS else None),
+            texmf_root=result.texmf_root if success else None,
             diagnostics=result.diagnostics,
+            digest=result.record_digest if success else None,
         )
 
 

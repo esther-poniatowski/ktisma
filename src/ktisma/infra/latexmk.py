@@ -23,9 +23,10 @@ class LatexmkRunner:
         synctex: bool,
         extra_args: Optional[list[str]] = None,
         environment: Optional[Mapping[str, str]] = None,
+        force_full: bool = False,
     ) -> BackendResult:
-        """Run latexmk for a one-shot compilation."""
-        args = self._build_args(source_file, build_dir, engine, synctex, extra_args)
+        """Run latexmk for a one-shot compilation; ``force_full`` passes ``-g``."""
+        args = self._build_args(source_file, build_dir, engine, synctex, extra_args, force_full)
 
         try:
             result = subprocess.run(
@@ -108,9 +109,10 @@ class LatexmkRunner:
         synctex: bool,
         extra_args: Optional[list[str]] = None,
         environment: Optional[Mapping[str, str]] = None,
+        force_full: bool = False,
     ) -> WatchSession:
-        """Launch latexmk in continuous watch mode (latexmk -pvc)."""
-        args = self._build_args(source_file, build_dir, engine, synctex, extra_args)
+        """Launch latexmk in continuous watch mode (latexmk -pvc); ``force_full`` passes ``-g``."""
+        args = self._build_args(source_file, build_dir, engine, synctex, extra_args, force_full)
         args.append("-pvc")
         return LatexmkWatchSession(source_file, build_dir, args, environment)
 
@@ -121,8 +123,13 @@ class LatexmkRunner:
         engine: str,
         synctex: bool,
         extra_args: Optional[list[str]] = None,
+        force_full: bool = False,
     ) -> list[str]:
-        """Build the latexmk argument vector."""
+        """Build the latexmk argument vector.
+
+        ``-g`` makes latexmk rerun every rule, although the files that its database records are
+        unchanged.
+        """
         engine_flag = _engine_to_flag(engine)
 
         args = [
@@ -135,6 +142,9 @@ class LatexmkRunner:
 
         if synctex:
             args.append("-synctex=1")
+
+        if force_full:
+            args.append("-g")
 
         if extra_args:
             args.extend(extra_args)

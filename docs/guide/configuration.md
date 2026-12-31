@@ -74,14 +74,15 @@ filename_suffix = "_review"
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `_schema` | string | none | Format identifier, first key of the file, required in the outermost file: `ktisma:configuration@1`, or `ktisma:configuration@2` to enable TeX dependencies. |
+| `_schema` | string | none | Format identifier, first key of the file, required in the workspace-root file: `ktisma:configuration@1`, or `ktisma:configuration@2` to enable TeX dependencies. |
+| `root` | boolean | `false` | Set to `true`, makes the folder of the file a boundary folder, the root of a workspace of its own. See [Workspace Root Resolution](#workspace-root-resolution). |
 | `state_dir` | string | `".ktisma"` | State folder of the workspace, relative to the workspace root. Accepted in the workspace-root file only. See [State Folder](#state-folder). |
 
 ### State Folder
 
 The key `state_dir` places the state folder of the workspace, as a path relative to the workspace root. The path must name a folder strictly below the root: an absolute path, a path holding `..`, and an empty path or `.` stop the command with exit code `2` and the diagnostic `invalid-state-dir`. Both formats, `ktisma:configuration@1` and `ktisma:configuration@2`, accept the key, and a file without it keeps the folder `.ktisma/`.
 
-Only the workspace-root file may set the key, since one state folder serves the whole workspace and `ktisma tex install` reads the configuration of the root alone. An overlay or a command-line layer that sets `state_dir` stops the command with exit code `2` and the diagnostic `state-dir-not-root`, which names the file.
+Only the workspace-root file may set the key, since one state folder serves the whole workspace and the command `ktisma tex install` uses the configuration of the root alone. An overlay or a command-line layer that sets `state_dir` stops the command with exit code `2` and the diagnostic `state-dir-not-root`, which names the file.
 
 A change of `state_dir` neither reads nor deletes the former folder. To keep the installed snapshots, move the former folder to the new place, for instance with `mv .ktisma .cache/ktisma`: a snapshot holds no absolute path, so it is valid at its new place. Without the move, `ktisma tex check` reports the snapshot as stale, and `ktisma tex install` installs it again in the new folder; the former folder can then be deleted by hand. `ktisma clean` removes no folder inside the state folder, at its configured place or at `.ktisma/`.
 
@@ -198,10 +199,9 @@ Ktisma registers the `l3build` adapter. This adapter invokes the package's ordin
 A dependency can expose TeX files and companion resources as package entry points. Each exposed entry point has a qualified identifier of the form `<dependency-name>:<entrypoint>`. `ktisma tex
 resolve` accepts only identifiers declared by the record. Then, the command verifies that the named dependency owns the resolved file.
 
-Only the workspace-root `ktisma.toml` may declare this table. Directory overlays and command-line configuration layers cannot replace or extend the closure. Run `ktisma tex install` after changing the record. Normal builds verify the selected snapshot without network access and pass its absolute path to TeX as `TEXMFHOME`. The state folder, `.ktisma/` by default, is machine-local and should be ignored by version control.
+Only the workspace-root `ktisma.toml` may declare this table. Directory overlays and command-line configuration layers cannot replace or extend the closure. A `ktisma tex` command and the command `ktisma doctor` also check the files between the workspace root and the current folder. When a file among them declares the table, the command stops with exit code `2` and the diagnostic `tex-dependencies-not-root`, as a build of a source in that folder stops. The message names two remedies. The setting `root = true` in that file makes its folder a workspace of its own. The option `--root` with that folder makes the folder the root of one command. Run `ktisma tex install` after changing the record. Normal builds verify the selected snapshot without network access and pass its absolute path to TeX as `TEXMFHOME`. The state folder, `.ktisma/` by default, is machine-local and should be ignored by version control.
 
-A new snapshot does not invalidate an existing build. latexmk records the absolute path of each TeX input. The previous snapshot remains on disk, so these paths still resolve. Therefore, `ktisma
-build` still reports the old output as current. After `ktisma tex install` selects a new snapshot, run `ktisma clean` on each source before building it again.
+A change of snapshot reruns every step of the next build. latexmk records each TeX input by its absolute path. The former snapshot stays on disk, so latexmk alone finds the recorded inputs unchanged and keeps the former output. Therefore, each successful build records its TeX environment in the file `.ktisma.meta.json` of its build directory: the record digest, which names the selected snapshot, or the value `system` without TeX dependencies. An update of the system TeX installation leaves the value `system` unchanged. The next build compares the recorded environment with the current one. When the two differ, or when no build recorded one, the build passes the option `-g` to latexmk. The diagnostic `full-run` reports the reason. The declaration of a first entry of `[[tex.dependencies]]`, or the removal of the last one, also changes the environment. A build directory without the latexmk database `<stem>.fdb_latexmk` receives no option `-g`, since latexmk then runs every step anyway. A watch session checks the environment once, at its start, so a snapshot selected during the session takes effect when the following session starts.
 
 ## Configuration Precedence
 
@@ -232,7 +232,7 @@ When multiple config layers are present, they merge with these rules:
 - **Arrays** replace lower-precedence values entirely (no concatenation).
 - **`[routes]`** merges by exact pattern key. If the same glob pattern appears in multiple layers, the higher-precedence layer wins for that pattern.
 - **`[variants]`** merges by exact variant name, same as routes.
-- **`_schema`** in the outermost file governs the resolved workspace. The file of a nested folder may omit the key; a declared value must be supported but cannot change the schema of the workspace.
+- **`_schema`** in the workspace-root file governs the resolved workspace. The file of a folder below the workspace root may omit the key; a declared value must be supported but cannot change the schema of the workspace.
 
 ### Example
 
@@ -300,14 +300,18 @@ The workspace root determines where ktisma searches for its configuration files 
 
 1. `--root` (`-r`) command-line option, relative to the current folder
 2. `KTISMA_ROOT` environment variable, when set and not empty
-3. Outermost ancestor folder that holds `ktisma.toml` at one of its places (see [Configuration Files and Their Places](#configuration-files-and-their-places))
+3. Nearest ancestor folder whose `ktisma.toml` sets `root = true`; without one, the outermost ancestor folder that holds `ktisma.toml` at one of its places (see [Configuration Files and Their Places](#configuration-files-and-their-places))
 4. Current working directory
 
-Step 3 takes the *outermost* ancestor, not the nearest one. Ktisma stacks one `ktisma.toml` per folder: the file at the workspace root holds the configuration of the whole workspace, and each file below it overlays the configuration of its own folder (see [Configuration Precedence](#configuration-precedence)). Therefore, a nested `ktisma.toml` never starts a workspace of its own when the root is resolved from the source path. The workspace root is never inferred from `.git` or other unrelated files.
+Without the key `root`, step 3 takes the *outermost* ancestor, not the nearest one. Ktisma stacks one `ktisma.toml` per folder: the file at the workspace root holds the configuration of the whole workspace, and each file below it overlays the configuration of its own folder (see [Configuration Precedence](#configuration-precedence)). The workspace root is never inferred from `.git` or other unrelated files.
 
-The search of step 3 starts at the folder of the source when the command names one (`build`, `inspect`, `clean`, `variants`, and the source folder of `batch`), and at the current folder otherwise (`doctor`, `init`, `tex`). A build of a source given by its full path thus finds the workspace of that source from any current folder, as pytest determines its root from the paths given on its command line. The folder of the source changes step 3 only. Ktisma reads a relative `--root` and a relative `KTISMA_ROOT` from the current folder. When the search from the source finds no `ktisma.toml`, step 4 makes the current folder the root.
+The key `root`, set to `true`, makes the folder of its file a boundary folder: the root of a workspace of its own. The search of step 3 stops at the nearest boundary folder. Ktisma reads no file `ktisma.toml` above that folder. A repository inside a larger workspace, such as a submodule of a vault, sets the key in its own file. Its configuration, its TeX dependencies and its state folder then stay apart from those of the larger workspace. The value `false` has the effect of a missing key.
 
-The option `--config` (`-c`) names the workspace-root file, relative to the current folder. With that option, Ktisma reads the named file instead of the places of the root, and stops with an error when the named file does not exist. Ktisma still reads the overlays between the workspace root and the source directory. The option takes no part in the search of step 3: without `--root` or `KTISMA_ROOT`, the root is still the outermost folder holding `ktisma.toml` at one of its places.
+The option `--root` and the variable `KTISMA_ROOT` still take precedence over the search. A root given above a boundary folder stops the command with exit code `2` and the diagnostic `crossed-boundary`. The check applies when the source of the command, or the current folder for a command that names no source, lies in that boundary folder. The message names the boundary folder to give as the root instead. Within the command `ktisma batch`, the source concerned fails alone: the batch reports the diagnostic for that source and returns exit code `1`.
+
+The search of step 3 starts at the folder of the source when the command names one (`build`, `inspect`, `clean`, `variants`, and the folder of each source of `batch`), and at the current folder otherwise (`doctor`, `init`, `tex`). A build of a source given by its full path thus finds the workspace of that source from any current folder, as pytest determines its root from the paths given on its command line. The folder of the source changes step 3 only. Ktisma reads a relative `--root` and a relative `KTISMA_ROOT` from the current folder. When the search from the source finds no `ktisma.toml`, step 4 makes the current folder the root.
+
+The option `--config` (`-c`) names the workspace-root file, relative to the current folder. With that option, Ktisma reads the named file instead of the places of the root, and stops with an error when the named file does not exist. Ktisma still reads the overlays between the workspace root and the source directory. The option takes no part in the search of step 3: without `--root` or `KTISMA_ROOT`, the root is still the folder that step 3 selects. The search reads the key `root` from the files at the places of each folder. Therefore, the key `root` of the named file changes the root only when that file sits at one of those places.
 
 ## Magic Comments
 
@@ -330,7 +334,7 @@ Paths in magic comments resolve relative to the source file's directory.
 The first key of a configuration file is `_schema`, which names the format of the file:
 
 - The value is `ktisma:configuration@1` or `ktisma:configuration@2`; the reader compares the whole string with these identifiers.
-- The outermost configuration file of a workspace must declare the key. A file below it may omit the key, and a declared value must be one of the identifiers.
+- The workspace-root file of a workspace must declare the key. A file below it may omit the key, and a declared value must be one of the identifiers.
 - A missing or unsupported value stops the command with exit code 2 and a message that names the expected value. The former key `schema_version` is rejected, and the message gives the value to write: `schema_version = 2` becomes `_schema = "ktisma:configuration@2"`.
 - Version 2 adds `[[tex.dependencies]]`.
 - Keys introduced in a later schema version are errors under an earlier version.

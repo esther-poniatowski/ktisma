@@ -11,6 +11,7 @@ from typing import Mapping, Optional
 
 from ..app.build import execute_build, BuildResult
 from ..app.clean import execute_clean, CleanResult
+from ..app.configuration import check_root_only_keys
 from ..app.check_log import execute_check_log, CheckLogResult
 from ..app.doctor import execute_doctor, DoctorResult
 from ..app.inspect import inspect_engine, inspect_route
@@ -46,7 +47,11 @@ from ..infra.tex_dependencies import (
     KpsewhichTexPathResolver,
     L3BuildTexPackageBuilder,
 )
-from ..infra.workspace import FileWorkspaceOps, resolve_workspace_root
+from ..infra.workspace import (
+    FileWorkspaceOps,
+    describe_workspace_root,
+    resolve_workspace_root,
+)
 
 
 @dataclass
@@ -123,7 +128,7 @@ def tex_install(
 ) -> TexDependencyResult:
     """Install the declared TeX dependency closure."""
     services = create_services(config)
-    root = _resolve_tex_workspace(workspace_root)
+    root = _resolve_tex_workspace(workspace_root, services)
     runtime = _tex_runtime_services(services)
     return execute_tex_install(
         root,
@@ -142,7 +147,7 @@ def tex_check(
     """Validate the selected TeX dependency snapshot."""
     services = create_services(config)
     return execute_tex_check(
-        _resolve_tex_workspace(workspace_root), _tex_runtime_services(services)
+        _resolve_tex_workspace(workspace_root, services), _tex_runtime_services(services)
     )
 
 
@@ -152,7 +157,7 @@ def tex_inspect(
     """Inspect the selected TeX dependency snapshot."""
     services = create_services(config)
     return execute_tex_inspect(
-        _resolve_tex_workspace(workspace_root), _tex_runtime_services(services)
+        _resolve_tex_workspace(workspace_root, services), _tex_runtime_services(services)
     )
 
 
@@ -162,7 +167,9 @@ def tex_resolve(
     """Resolve one declared entry point from the selected TeX snapshot."""
     services = create_services(config)
     return execute_tex_resolve(
-        _resolve_tex_workspace(workspace_root), reference, _tex_runtime_services(services)
+        _resolve_tex_workspace(workspace_root, services),
+        reference,
+        _tex_runtime_services(services),
     )
 
 
@@ -269,8 +276,12 @@ def doctor(
 ) -> DoctorResult:
     """Composition root entry for the doctor use-case."""
     services = create_services(config)
+    root = _resolve_tex_workspace(workspace_root, services)
     return execute_doctor(
-        _resolve_tex_workspace(workspace_root), services.config_loader, services.probe
+        root,
+        services.config_loader,
+        services.probe,
+        root_origin=describe_workspace_root(root, workspace_root),
     )
 
 
@@ -295,6 +306,9 @@ def batch(
         services=_build_services(infra, post_processor),
         route_resolvers=route_resolvers,
         engine_rules=engine_rules,
+        root_of=lambda folder: resolve_workspace_root(
+            cli_workspace_root=workspace_root, source_dir=folder.expanduser().resolve()
+        ),
     )
 
 
@@ -339,6 +353,13 @@ def _make_context(
     )
 
 
-def _resolve_tex_workspace(workspace_root: Optional[Path]) -> Path:
-    """Resolve the root of a command that names no source, from the current folder upward."""
-    return resolve_workspace_root(cli_workspace_root=workspace_root)
+def _resolve_tex_workspace(workspace_root: Optional[Path], services: Services) -> Path:
+    """Resolve the root of a command that names no source, from the current folder upward.
+
+    A file between the root and the current folder that sets a key of the root only stops the
+    command, as it stops a build of a source in the current folder. Otherwise, the command would
+    act on the dependencies of the root while the file of the current folder declares its own.
+    """
+    root = resolve_workspace_root(cli_workspace_root=workspace_root)
+    check_root_only_keys(root, Path.cwd().resolve(), services.config_loader)
+    return root

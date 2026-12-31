@@ -164,6 +164,7 @@ def state_folder(workspace_root: Path, config: ResolvedConfig) -> Path:
 SCHEMA_COMMON_KEYS: dict[str, set[str]] = {
     "": {
         "_schema",
+        "root",
         "state_dir",
         "build",
         "engines",
@@ -303,8 +304,7 @@ def validate_config(data: dict[str, Any], schema_version: int = 1) -> list[Diagn
         return diagnostics
 
     _validate_keys(data, "", diagnostics, schema_version=schema_version)
-    if "state_dir" in data:
-        _validate_state_dir(data["state_dir"], diagnostics)
+    _validate_workspace_keys(data, diagnostics)
 
     build = data.get("build", {})
     if isinstance(build, dict):
@@ -651,6 +651,21 @@ def _validate_keys(
                     ),
                 )
             )
+
+
+def _validate_workspace_keys(data: dict[str, Any], diagnostics: list[Diagnostic]) -> None:
+    """Validate the top-level keys of the workspace: its boundary and its state folder."""
+    if "root" in data and not isinstance(data["root"], bool):
+        diagnostics.append(
+            Diagnostic(
+                level=DiagnosticLevel.ERROR,
+                component="config",
+                code="type-mismatch",
+                message=f"'root' must be a boolean, got {type(data['root']).__name__}.",
+            )
+        )
+    if "state_dir" in data:
+        _validate_state_dir(data["state_dir"], diagnostics)
 
 
 def _validate_state_dir(value: Any, diagnostics: list[Diagnostic]) -> None:

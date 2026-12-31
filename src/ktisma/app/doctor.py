@@ -26,6 +26,7 @@ def execute_doctor(
     workspace_root: Optional[Path],
     config_loader: ConfigLoader,
     probe: PrerequisiteProbe,
+    root_origin: Optional[str] = None,
 ) -> DoctorResult:
     """Run prerequisite checks per roadmap doctor specification.
 
@@ -87,6 +88,15 @@ def execute_doctor(
 
     # Load and validate config if workspace root is available
     config = None
+    if workspace_root is not None and root_origin is not None:
+        diagnostics.append(
+            Diagnostic(
+                level=DiagnosticLevel.INFO,
+                component="doctor",
+                code="workspace-root",
+                message=f"Workspace root: {workspace_root}, {root_origin}.",
+            )
+        )
     if workspace_root is not None:
         try:
             config, config_diags = load_resolved_config(

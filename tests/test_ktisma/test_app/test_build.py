@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping, Optional
@@ -116,6 +117,7 @@ class FakeBackendRunner:
         synctex: bool,
         extra_args: Optional[list[str]] = None,
         environment: Optional[Mapping[str, str]] = None,
+        force_full: bool = False,
     ) -> BackendResult:
         self.compile_calls.append(
             {
@@ -125,6 +127,7 @@ class FakeBackendRunner:
                 "synctex": synctex,
                 "extra_args": extra_args,
                 "environment": environment,
+                "force_full": force_full,
             }
         )
 
@@ -133,9 +136,11 @@ class FakeBackendRunner:
             stem = source_file.stem
             name = self._pdf_name or f"{stem}.pdf"
             pdf_path = build_dir / name
-            # Create the build dir and PDF so materialization can find it
+            # Create the build dir and PDF so materialization can find it, and the database
+            # that latexmk writes beside them.
             build_dir.mkdir(parents=True, exist_ok=True)
             pdf_path.write_bytes(b"%PDF-1.4 fake")
+            (build_dir / f"{stem}.fdb_latexmk").write_text("", encoding="utf-8")
 
         return BackendResult(
             success=self._success,
@@ -152,6 +157,7 @@ class FakeBackendRunner:
         synctex: bool,
         extra_args: Optional[list[str]] = None,
         environment: Optional[Mapping[str, str]] = None,
+        force_full: bool = False,
     ) -> FakeWatchSession:
         self.watch_calls.append(
             {
@@ -161,12 +167,14 @@ class FakeBackendRunner:
                 "synctex": synctex,
                 "extra_args": extra_args,
                 "environment": environment,
+                "force_full": force_full,
             }
         )
         pdf_path = build_dir / f"{source_file.stem}.pdf" if self._success else None
         if pdf_path is not None:
             build_dir.mkdir(parents=True, exist_ok=True)
             pdf_path.write_bytes(b"%PDF-1.4 fake")
+            (build_dir / f"{source_file.stem}.fdb_latexmk").write_text("", encoding="utf-8")
         return FakeWatchSession(
             BackendResult(
                 success=self._success,
@@ -1320,3 +1328,103 @@ class TestStaleArtifactQuarantine:
         )
         assert (tmp_path / "other.aux").exists(), "artifacts from other stems are untouched"
         assert (tmp_path / "paper.txt").exists(), "non-artifact files are untouched"
+
+
+# ===========================================================================
+# Full run after a change of the TeX environment
+# ===========================================================================
+
+
+def _snapshot_build(
+    tmp_path: Path, digest: Optional[str], backend: FakeBackendRunner, **request: object
+) -> BuildResult:
+    """Build one source, keeping its build directory, with the selected snapshot ``digest``."""
+    texmf_root = tmp_path / ".ktisma" / "tex-snapshots" / "digest" / "texmf"
+    texmf_root.mkdir(parents=True, exist_ok=True)
+    return _execute_build(
+        ctx=_make_ctx(tmp_path),
+        request=_default_request(cleanup_override="never", **request),
+        config_loader=FakeConfigLoader([_tex_layer(tmp_path)]),
+        source_reader=FakeSourceReader(),
+        lock_manager=FakeLockManager(),
+        backend_runner=backend,
+        materializer=FakeMaterializer(),
+        tex_runtime_verifier=FakeTexRuntimeVerifier(
+            TexRuntimeCheck(texmf_root=texmf_root, digest=digest)
+        ),
+    )
+
+
+def _metadata(tmp_path: Path) -> dict:
+    return json.loads((tmp_path / ".ktisma_build" / "paper" / ".ktisma.meta.json").read_text())
+
+
+def test_build_without_a_latexmk_database_runs_without_force(tmp_path: Path) -> None:
+    backend = FakeBackendRunner()
+    result = _snapshot_build(tmp_path, "a" * 64, backend)
+    assert backend.compile_calls[0]["force_full"] is False
+    assert all(d.code != "full-run" for d in result.diagnostics)
+    assert _metadata(tmp_path)["tex_environment"] == "a" * 64
+
+
+def test_database_without_a_recorded_environment_runs_in_full(tmp_path: Path) -> None:
+    """A build directory of an earlier version of Ktisma holds a database but no environment."""
+    build_dir = tmp_path / ".ktisma_build" / "paper"
+    build_dir.mkdir(parents=True)
+    (build_dir / "paper.fdb_latexmk").write_text("", encoding="utf-8")
+    backend = FakeBackendRunner()
+    result = _snapshot_build(tmp_path, "a" * 64, backend)
+    assert backend.compile_calls[0]["force_full"] is True
+    [diagnostic] = [d for d in result.diagnostics if d.code == "full-run"]
+    assert "no earlier build" in diagnostic.message
+
+
+def test_build_in_the_same_environment_reuses_latexmk_state(tmp_path: Path) -> None:
+    backend = FakeBackendRunner()
+    _snapshot_build(tmp_path, "a" * 64, backend)
+    result = _snapshot_build(tmp_path, "a" * 64, backend)
+    assert backend.compile_calls[1]["force_full"] is False
+    assert all(d.code != "full-run" for d in result.diagnostics)
+
+
+def test_build_after_a_change_of_snapshot_runs_in_full(tmp_path: Path) -> None:
+    backend = FakeBackendRunner()
+    _snapshot_build(tmp_path, "a" * 64, backend)
+    result = _snapshot_build(tmp_path, "b" * 64, backend)
+    assert backend.compile_calls[1]["force_full"] is True
+    [diagnostic] = [d for d in result.diagnostics if d.code == "full-run"]
+    assert "snapshot aaaaaaaaaaaa to snapshot bbbbbbbbbbbb" in diagnostic.message
+    assert _metadata(tmp_path)["tex_environment"] == "b" * 64
+
+
+def test_failed_build_keeps_the_former_environment(tmp_path: Path) -> None:
+    _snapshot_build(tmp_path, "a" * 64, FakeBackendRunner())
+    _snapshot_build(tmp_path, "b" * 64, FakeBackendRunner(success=False, exit_code=12))
+    assert _metadata(tmp_path)["tex_environment"] == "a" * 64
+    backend = FakeBackendRunner()
+    _snapshot_build(tmp_path, "b" * 64, backend)
+    assert backend.compile_calls[0]["force_full"] is True
+
+
+def test_moving_out_of_managed_dependencies_runs_in_full(tmp_path: Path) -> None:
+    _snapshot_build(tmp_path, "a" * 64, FakeBackendRunner())
+    backend = FakeBackendRunner()
+    _execute_build(
+        ctx=_make_ctx(tmp_path),
+        request=_default_request(cleanup_override="never"),
+        config_loader=FakeConfigLoader(),
+        source_reader=FakeSourceReader(),
+        lock_manager=FakeLockManager(),
+        backend_runner=backend,
+        materializer=FakeMaterializer(),
+    )
+    assert backend.compile_calls[0]["force_full"] is True
+    assert _metadata(tmp_path)["tex_environment"] == "system"
+
+
+def test_watch_session_runs_in_full_after_a_change_of_snapshot(tmp_path: Path) -> None:
+    _snapshot_build(tmp_path, "a" * 64, FakeBackendRunner())
+    backend = FakeBackendRunner()
+    _snapshot_build(tmp_path, "b" * 64, backend, watch=True)
+    assert backend.watch_calls[0]["force_full"] is True
+    assert _metadata(tmp_path)["tex_environment"] == "b" * 64

@@ -96,8 +96,13 @@ class BackendRunner(Protocol):
         synctex: bool,
         extra_args: Optional[list[str]] = None,
         environment: Optional[Mapping[str, str]] = None,
+        force_full: bool = False,
     ) -> BackendResult:
-        """Run the compilation backend and return structured results."""
+        """Run the compilation backend and return structured results.
+
+        With ``force_full``, the backend reruns every step of the build, even when the inputs that
+        it recorded are unchanged.
+        """
 
     def start_watch(
         self,
@@ -107,8 +112,9 @@ class BackendRunner(Protocol):
         synctex: bool,
         extra_args: Optional[list[str]] = None,
         environment: Optional[Mapping[str, str]] = None,
+        force_full: bool = False,
     ) -> WatchSession:
-        """Launch the backend in continuous watch mode."""
+        """Launch the backend in continuous watch mode; ``force_full`` reruns the first build."""
 
 
 @dataclass(frozen=True)
@@ -117,6 +123,8 @@ class TexRuntimeCheck:
 
     texmf_root: Optional[Path] = None
     diagnostics: list[Diagnostic] = field(default_factory=list)
+    # Digest of the selected snapshot, which names the TeX environment of a build.
+    digest: Optional[str] = None
 
 
 class TexRuntimeVerifier(Protocol):

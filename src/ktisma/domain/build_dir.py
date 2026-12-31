@@ -9,6 +9,39 @@ from typing import Optional
 from .config import ResolvedConfig
 from .context import SourceContext, VariantSpec
 
+TEX_ENVIRONMENT_KEY = "tex_environment"
+"""Key of the build metadata that records the TeX environment of the last successful build."""
+
+SYSTEM_TEX = "system"
+"""TeX environment of a workspace that declares no TeX dependency: the TeX installation alone."""
+
+
+def tex_environment(snapshot_digest: Optional[str]) -> str:
+    """Return the identity of the TeX environment of a build.
+
+    The identity is the digest of the selected snapshot of the managed TeX dependencies, or
+    `SYSTEM_TEX` when the workspace declares none.
+    """
+    return snapshot_digest if snapshot_digest else SYSTEM_TEX
+
+
+def latexmk_database(plan: "BuildDirPlan") -> Path:
+    """Return the file in which latexmk records the inputs of the builds of a build directory."""
+    return plan.build_dir / f"{plan.source_stem}.fdb_latexmk"
+
+
+def requires_full_run(recorded: Optional[str], current: str, has_database: bool) -> bool:
+    """Return whether a build reruns every step of latexmk.
+
+    latexmk records each input of a build by its path, and a new snapshot leaves the files of the
+    former one in place. Therefore, latexmk finds its recorded inputs unchanged after a change of
+    snapshot, and keeps the output of the former snapshot. A build directory that holds a database
+    of latexmk reruns every step when the TeX environment recorded by the last successful build
+    differs from the current one, and when no build recorded one. Without a database, latexmk runs
+    every step anyway.
+    """
+    return has_database and recorded != current
+
 
 @dataclass(frozen=True)
 class BuildDirPlan:

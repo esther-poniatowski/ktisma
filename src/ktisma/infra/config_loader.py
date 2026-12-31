@@ -7,7 +7,9 @@ folder are `ktisma.toml` in the folder, the same file in its subfolder `.config/
 file in its subfolder `config/`. Two places of one folder holding a file is an error. A file kept
 in another folder is named by the option `--config`. Ktisma stacks one file per folder: the file
 of the root configures the whole workspace, and the file of each folder below it overlays the
-configuration of that folder.
+configuration of that folder. A file that sets `root = true` opens a workspace of its own:
+the search of the root stops at its folder, so a project nested in a larger workspace resolves to
+the same root as in a copy of its own.
 """
 
 from __future__ import annotations
@@ -16,15 +18,37 @@ import tomllib
 from pathlib import Path
 from typing import Any, Optional
 
-from hodegos import Discovery, DiscoveryError, Tool, discover
+from hodegos import Discovery, DiscoveryError, FileSystem, Location, Tool, discover
 
 from ..domain.config import ConfigLayer
 from ..domain.diagnostics import Diagnostic, DiagnosticLevel
 from ..domain.errors import ConfigError, ConfigLoadError
 
-TOOL = Tool("ktisma", ("toml",), stacked=True)
-"""Convention of Ktisma for Hodegos: the file `ktisma.toml`, the variable `KTISMA_ROOT`, and one
-file stacked per folder, so that the search of the root takes the outermost folder holding one."""
+ROOT_KEY = "root"
+"""Key of a configuration file whose value `true` makes the folder of the file a workspace root."""
+
+
+def opens_workspace(location: Location, files: FileSystem) -> bool:
+    """Return whether a configuration file sets ``root = true``, the boundary test of Ktisma.
+
+    Hodegos calls the test on each configuration file that its search meets, and stops the search
+    at the first file for which the test holds. The test reads the file through the port of
+    Hodegos, so that the search reads the same files as the discovery.
+
+    Raises:
+        ConfigLoadError: The file cannot be read or does not parse as TOML.
+    """
+    try:
+        data = tomllib.loads(files.read_text(location.path))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise ConfigLoadError(location.path, str(exc)) from exc
+    return data.get(ROOT_KEY) is True
+
+
+TOOL = Tool("ktisma", ("toml",), stacked=True, boundary=opens_workspace)
+"""Convention of Ktisma for Hodegos: the file `ktisma.toml`, the variable `KTISMA_ROOT`, one file
+stacked per folder, and the key `root` as the boundary of a workspace. The search of the root takes
+the nearest folder whose file sets `root = true`, else the outermost folder holding a file."""
 
 CONFIG_FILENAME = TOOL.file_names[0]
 """Name of every configuration file of Ktisma: the file of the workspace root and each overlay."""
@@ -52,8 +76,9 @@ def discover_configuration(
         runs on its built-in defaults.
 
     Raises:
-        ConfigError: Hodegos rejects the request: the named file does not exist, or two places of
-            the root hold a file. The diagnostic carries the code of Hodegos.
+        ConfigError: Hodegos rejects the request: the named file does not exist, two places of
+            the root hold a file, or a given root lies above a folder whose file sets
+            ``root = true`` (``crossed-boundary``). The diagnostic carries the code of Hodegos.
     """
     try:
         return discover(TOOL, root=root, config=config, start=start)
@@ -72,8 +97,12 @@ def discover_configuration(
 
 
 def _folder_configuration(folder: Path, config: Optional[Path] = None) -> Optional[Path]:
-    """Return the configuration file of ``folder``: ``config`` when named, else its single place."""
-    location = discover_configuration(root=folder, config=config).configuration
+    """Return the configuration file of ``folder``: ``config`` when named, else its single place.
+
+    The folder is given as the root and as the start, so that the discovery checks no boundary
+    between the current folder and ``folder``: the loader reads a folder, and resolves no root.
+    """
+    location = discover_configuration(root=folder, config=config, start=folder).configuration
     return location.path if location is not None else None
 
 

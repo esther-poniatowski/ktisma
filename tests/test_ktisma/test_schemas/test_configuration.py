@@ -52,6 +52,7 @@ VALIDATORS = [Draft202012Validator(schema, registry=REGISTRY) for schema in SCHE
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 VALID_V1: dict[str, Any] = {
     "_schema": "ktisma:configuration@1",
+    "root": True,
     "state_dir": ".cache/ktisma",
     "build": {"out_dir_name": ".ktisma_build", "cleanup": "never", "synctex": True},
     "engines": {"default": "lualatex", "modern_default": "xelatex", "strict_detection": False},
@@ -132,6 +133,10 @@ CASES: list[tuple[str, dict[str, Any], bool]] = [
     ("retired format key", v1("schema_version", value=1), False),
     ("unknown top key", v1("extra", value=1), False),
     ("table tex in version 1", v1("tex", value={"dependencies": []}), False),
+    # Boundary of a workspace
+    ("root false", v1("root", value=False), True),
+    ("root as string", v1("root", value="true"), False),
+    ("root as number", v1("root", value=1), False),
     # State folder
     ("state folder with dot segment", v1("state_dir", value="./state"), True),
     ("state folder of three dots", v1("state_dir", value="..."), True),

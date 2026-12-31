@@ -16,6 +16,8 @@ required: [_schema]
 properties:
   _schema:
     const: ktisma:configuration@2
+  root:
+    $ref: common.v1.schema.yaml#/$defs/root
   state_dir:
     $ref: common.v1.schema.yaml#/$defs/state_dir
   build:

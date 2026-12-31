@@ -189,6 +189,8 @@ Checks performed:
 4. The workspace root resolves (from `--root`, `KTISMA_ROOT`, or the search from the current folder)
 5. The configuration files of that workspace root validate successfully
 
+The diagnostic `workspace-root` names the root and the rule that selected it.
+
 Human-readable output displays a status table with `[ok]` or `[MISSING]` for each check.
 
 ### `batch`

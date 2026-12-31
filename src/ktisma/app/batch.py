@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from ..domain.context import BuildRequest, SourceContext
 from ..domain.engine import EngineRule
@@ -40,8 +40,13 @@ def execute_batch(
     services: BuildServices,
     route_resolvers: Optional[list[RouteResolver]] = None,
     engine_rules: Optional[list[EngineRule]] = None,
+    root_of: Optional[Callable[[Path], Path]] = None,
 ) -> BatchResult:
     """Build the entrypoint .tex files of a directory tree.
+
+    ``root_of`` returns the workspace root of the sources of a folder, so that a folder inside a
+    nested workspace, whose file sets ``root = true``, builds against its own root. Without it,
+    every folder takes ``workspace_root``.
 
     An entrypoint declares a document class and opens the environment ``document``, or bears one
     of the names that ``routing.entrypoint_names`` holds in the configuration of its folder. A
@@ -74,7 +79,14 @@ def execute_batch(
         )
         return BatchResult(exit_code=ExitCode.CONFIG_ERROR, diagnostics=diagnostics)
 
-    tex_files, selection_diagnostics = _select_entrypoints(source_dir, workspace_root, services)
+    roots: dict[Path, Path] = {}
+
+    def root(folder: Path) -> Path:
+        if folder not in roots:
+            roots[folder] = root_of(folder) if root_of is not None else workspace_root
+        return roots[folder]
+
+    tex_files, selection_diagnostics = _select_entrypoints(source_dir, root, services)
     diagnostics.extend(selection_diagnostics)
     if not tex_files:
         diagnostics.append(
@@ -90,12 +102,12 @@ def execute_batch(
     any_failure = any(d.level == DiagnosticLevel.ERROR for d in selection_diagnostics)
 
     for tex_file in tex_files:
-        ctx = SourceContext(
-            source_file=tex_file,
-            source_dir=tex_file.parent,
-            workspace_root=workspace_root,
-        )
         try:
+            ctx = SourceContext(
+                source_file=tex_file,
+                source_dir=tex_file.parent,
+                workspace_root=root(tex_file.parent),
+            )
             result = execute_build(
                 ctx=ctx,
                 request=request,
@@ -124,7 +136,7 @@ def execute_batch(
 
 def _select_entrypoints(
     source_dir: Path,
-    workspace_root: Path,
+    root: Callable[[Path], Path],
     services: BuildServices,
 ) -> tuple[list[Path], list[Diagnostic]]:
     """Return the files that batch builds, and the diagnostics of the selection.
@@ -150,7 +162,7 @@ def _select_entrypoints(
 
     for folder, tex_files in incomplete.items():
         try:
-            config, _ = load_resolved_config(workspace_root, folder, services.config_loader)
+            config, _ = load_resolved_config(root(folder), folder, services.config_loader)
         except KtismaError as exc:
             diagnostics.extend(exc.diagnostics)
             diagnostics.append(_selection_failure(folder, exc))
