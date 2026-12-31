@@ -7,6 +7,26 @@
 
 ## Credentials
 .git-credentials
+*.env
+!template.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+## Local configuration
+config/local/
+.claude/settings.local.json
+.claude/*.bak.*
+.claude/worktrees/
+.claude/.cc-writes/
+obsidian-plugins.local.yml
+obsidian-plugin-settings.local.yml
+config/sieve.local.yml
+
+## Agent workspaces
+.agent-tmp/
+.agent-work/
 
 ## macOS
 .DS_Store
@@ -14,6 +34,7 @@
 ## Python Cache
 __pycache__/
 *.py[cod]
+.venv/
 
 ## Python Distribution / Packaging
 *.egg-info/
@@ -23,22 +44,45 @@ build/
 
 ## Test Coverage
 .coverage
+coverage.xml
 htmlcov/
 
 ## Tool Caches
-.pytest_cache/
 .mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+## Tool state and generated resources
 .kleisis/
+.kataskeue/
+.ktisma/
+.ktisma_build/
+**/*-pdfs/
+.pinax/
+
+## Node dependencies
+node_modules/
 
 ## Jupyter Notebook
 .ipynb_checkpoints/
+
+## Obsidian
+# Interface state and search indexes, specific to one machine
+.obsidian/types.json
+.obsidian/graph.json
+.obsidian/workspace*.json
+.obsidian/copilot-index-*.json
+.obsidian/plugin-installation.json
+# Retain plugin manifests. Add a specific exception for each portable data.json
+# after checking that its settings apply to every clone and contain no credentials.
+.obsidian/plugins/*/*
+!.obsidian/plugins/*/manifest.json
 
 ## Documentation Build
 docs/_build/
 
 ## LaTeX build artifacts
 .latexmk_build/
-**/*-pdfs/
 *.aux
 *.log
 !tests/fixtures/*.log
@@ -56,6 +100,3 @@ docs/_build/
 *.run.xml
 *.dvi
 *.xdv
-
-## Claude Code skill-generated backups
-.claude/*.bak.*
