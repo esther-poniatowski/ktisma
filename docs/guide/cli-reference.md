@@ -189,7 +189,7 @@ Checks performed:
 4. The workspace root resolves (from `--root`, `KTISMA_ROOT`, or the search from the current folder)
 5. The configuration files of that workspace root validate successfully
 
-The diagnostic `workspace-root` names the root and the rule that selected it.
+The diagnostic `workspace-root` names the root and the rule that selected it. A root that does not resolve, such as a root given above a boundary folder, fails the configuration check: the command prints its status table, reports the diagnostic of the failure, and exits with code `2`.
 
 Human-readable output displays a status table with `[ok]` or `[MISSING]` for each check.
 
@@ -272,6 +272,8 @@ ktisma tex resolve DEPENDENCY:ENTRYPOINT [--root PATH] [--config PATH] [--format
 | `tex check` | Verifies the selected snapshot, its receipt, every file digest, and every declared TeX entry point |
 | `tex inspect` | Returns the same validated state with its record digest, snapshot path, receipt, and resolved entry points |
 | `tex resolve` | Verifies the selected snapshot and prints the absolute path of one qualified entry point |
+
+A workspace root that declares no `[[tex.dependencies]]` makes `tex install` succeed without installing anything, with the diagnostic `no-tex-dependencies`, which names the root.
 
 Only `tex install` changes dependency state by fetching sources and running package builders. By contrast, every other command, and normal document builds, only check the current snapshot. A snapshot whose receipt declares another format in `_schema` (`ktisma:tex-dependencies@1` is the current format), including a receipt written with the former `schema_version` key, counts as stale: `tex check` reports it, and `tex install` regenerates it. Accordingly, a build must stop before LaTeX when the snapshot is absent or stale, or when a file digest or resolved path fails its check.
 

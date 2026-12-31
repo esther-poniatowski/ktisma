@@ -363,3 +363,12 @@ def test_failed_regeneration_keeps_the_stale_snapshot(tmp_path: Path) -> None:
 
     assert result.exit_code != ExitCode.SUCCESS
     assert receipt.is_file()
+
+
+def test_install_without_dependencies_names_the_root(tmp_path: Path) -> None:
+    installed = execute_tex_install(tmp_path, _services([]))
+
+    assert installed.exit_code == ExitCode.SUCCESS
+    [diagnostic] = installed.diagnostics
+    assert diagnostic.code == "no-tex-dependencies"
+    assert str(tmp_path) in diagnostic.message

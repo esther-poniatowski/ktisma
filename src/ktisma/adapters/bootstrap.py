@@ -33,6 +33,7 @@ from ..app.tex_dependencies import (
 from ..domain.context import BuildRequest, SourceContext
 from ..domain.engine import EngineDecision
 from ..domain.engine import EngineRule
+from ..domain.errors import ConfigError
 from ..domain.routing import RouteDecision
 from ..domain.routing import RouteResolver
 from ..infra.config_loader import TomlConfigLoader
@@ -274,9 +275,16 @@ def doctor(
     workspace_root: Optional[Path] = None,
     config: Optional[Path] = None,
 ) -> DoctorResult:
-    """Composition root entry for the doctor use-case."""
+    """Composition root entry for the doctor use-case.
+
+    A root that does not resolve, or a file between the root and the current folder that sets a key
+    of the root only, is reported among the checks instead of stopping the command.
+    """
     services = create_services(config)
-    root = _resolve_tex_workspace(workspace_root, services)
+    try:
+        root = _resolve_tex_workspace(workspace_root, services)
+    except ConfigError as exc:
+        return execute_doctor(None, services.config_loader, services.probe, root_error=exc)
     return execute_doctor(
         root,
         services.config_loader,

@@ -27,6 +27,7 @@ def execute_doctor(
     config_loader: ConfigLoader,
     probe: PrerequisiteProbe,
     root_origin: Optional[str] = None,
+    root_error: Optional[ConfigError] = None,
 ) -> DoctorResult:
     """Run prerequisite checks per roadmap doctor specification.
 
@@ -37,6 +38,10 @@ def execute_doctor(
     - TOML parsing is available
     - workspace root resolution works
     - the configuration files of the resolved workspace root validate successfully
+
+    ``root_error`` carries the failure of the resolution of the root, such as ``crossed-boundary``.
+    The failure is reported as a failed check of the configuration, and the other checks still
+    run, so the report stays complete.
     """
     checks: list[PrerequisiteCheck] = []
     diagnostics: list[Diagnostic] = []
@@ -88,6 +93,9 @@ def execute_doctor(
 
     # Load and validate config if workspace root is available
     config = None
+    if root_error is not None:
+        config_failed = True
+        diagnostics.extend(_config_error_diagnostics(root_error))
     if workspace_root is not None and root_origin is not None:
         diagnostics.append(
             Diagnostic(
@@ -115,16 +123,7 @@ def execute_doctor(
             )
         except ConfigError as exc:
             config_failed = True
-            diagnostics.extend(exc.diagnostics)
-            if not exc.diagnostics:
-                diagnostics.append(
-                    Diagnostic(
-                        level=DiagnosticLevel.ERROR,
-                        component="doctor",
-                        code="config-load-failed",
-                        message=str(exc),
-                    )
-                )
+            diagnostics.extend(_config_error_diagnostics(exc))
 
     # Check configured engines
     engines_to_check = set()
@@ -153,3 +152,17 @@ def execute_doctor(
     else:
         exit_code = ExitCode.SUCCESS if all_pass else ExitCode.PREREQUISITE_FAILURE
     return DoctorResult(exit_code=exit_code, checks=checks, diagnostics=diagnostics)
+
+
+def _config_error_diagnostics(exc: ConfigError) -> list[Diagnostic]:
+    """Return the diagnostics of a configuration error, or one diagnostic built from its message."""
+    if exc.diagnostics:
+        return list(exc.diagnostics)
+    return [
+        Diagnostic(
+            level=DiagnosticLevel.ERROR,
+            component="doctor",
+            code="config-load-failed",
+            message=str(exc),
+        )
+    ]

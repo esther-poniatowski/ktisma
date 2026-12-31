@@ -12,6 +12,7 @@ from ktisma.app.configuration import check_root_only_keys
 from ktisma.app.protocols import BuildServices
 from ktisma.domain.context import BuildRequest
 from ktisma.domain.errors import ConfigError, ConfigLoadError
+from ktisma.domain.exit_codes import ExitCode
 from ktisma.infra.config_loader import TomlConfigLoader
 from ktisma.infra.source_reader import FileSourceReader
 from ktisma.infra.workspace import describe_workspace_root, resolve_workspace_root
@@ -202,3 +203,18 @@ class TestClean:
 
         assert [d.code for d in result.diagnostics] == ["not-build-dir"]
         assert snapshots.is_dir()
+
+
+class TestDoctor:
+    def test_a_crossed_boundary_is_reported_among_the_checks(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        outer, nested = _nested(tmp_path)
+        monkeypatch.setenv("KTISMA_ROOT", str(outer))
+        monkeypatch.chdir(nested / "doc")
+
+        result = bootstrap.doctor()
+
+        assert result.exit_code == ExitCode.CONFIG_ERROR
+        assert "crossed-boundary" in [d.code for d in result.diagnostics]
+        assert result.checks

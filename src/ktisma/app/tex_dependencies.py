@@ -126,7 +126,20 @@ def execute_tex_install(workspace_root: Path, services: TexInstallServices) -> T
     dependencies = config.tex.dependencies
     digest = dependency_record_digest(dependencies)
     if not dependencies:
-        return TexDependencyResult(exit_code=ExitCode.SUCCESS, record_digest=digest)
+        # The root names the workspace, so a reader sees which file declares no dependency, such as
+        # the root of a repository given while the dependencies sit in a boundary folder below it.
+        nothing = Diagnostic(
+            level=DiagnosticLevel.INFO,
+            component="tex-dependencies",
+            code="no-tex-dependencies",
+            message=(
+                f"The workspace root {workspace_root} declares no [[tex.dependencies]]; "
+                "nothing is installed."
+            ),
+        )
+        return TexDependencyResult(
+            exit_code=ExitCode.SUCCESS, record_digest=digest, diagnostics=[nothing]
+        )
     unsupported = sorted({dep.builder for dep in dependencies} - set(services.builders))
     if unsupported:
         return _failure(
