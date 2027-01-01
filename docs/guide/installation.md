@@ -3,13 +3,13 @@
 ## Prerequisites
 
 - **Python 3.12+**.
-- **The Python package Hodegos**. Hodegos locates the workspace root and the configuration files of Ktisma, as its [specification](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) states. Hodegos depends on the standard library only. A vendored copy of Ktisma runs with the interpreter `python3`, so Hodegos must be installed for that interpreter:
+- **The Python package Hodegos**. Hodegos locates the workspace root and the configuration files of Ktisma, as stated in its [specification](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). Hodegos depends on the standard library only. A vendored copy of Ktisma runs with the interpreter `python3`, so Hodegos must be installed for that interpreter:
 
   ```sh
   python3 -m pip install "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@00e15bda164c6e539b01ca6a33a12c61a2c00933"
   ```
 - **A TeX distribution** (TeX Live, MacTeX, MiKTeX) with the engine in use (`pdflatex`, `lualatex`, or `xelatex`).
-- **latexmk** on the `PATH`. Most TeX distributions include it.
+- **latexmk** on the `PATH`. It is included in most TeX distributions.
 
 Verify all prerequisites at once with [`ktisma doctor`](../cli-reference.md#doctor) after installation.
 
@@ -19,7 +19,7 @@ Verify all prerequisites at once with [`ktisma doctor`](../cli-reference.md#doct
 git submodule add https://github.com/esther-poniatowski/ktisma.git vendor/ktisma
 ```
 
-The submodule command creates a `vendor/ktisma/` directory tracked by the repository. Collaborators obtain it automatically with `git submodule update --init`.
+The folder `vendor/ktisma/` created by this command is tracked by the repository. To obtain its contents in an existing clone, collaborators must run the command `git submodule update --init`.
 
 ## As a Symlink
 
@@ -37,7 +37,7 @@ Create a `ktisma.toml` file at the project root:
 _schema = "ktisma:configuration@1"
 ```
 
-A single line constitutes a complete, valid configuration. The built-in defaults provide:
+This single line is a complete, valid configuration. The other settings take their built-in defaults:
 
 - **Engine**: `pdflatex` (auto-detected from source when possible)
 - **Routing**: `*-tex/` directories map to sibling `*-pdfs/` directories
@@ -59,7 +59,7 @@ Add these patterns to the project `.gitignore`:
 **/*-pdfs/
 ```
 
-The first pattern excludes intermediate build files. The second excludes the output directories that ktisma creates — regeneratable from source and typically not tracked.
+Intermediate build files are excluded by the first pattern. The output directories created by ktisma are excluded by the second: they can be regenerated from the source and are typically not tracked.
 
 ## Verifying the Setup
 

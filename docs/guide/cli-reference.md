@@ -1,6 +1,6 @@
 # CLI Reference
 
-Ktisma exposes the `ktisma` console entry point (installed via `pip install`), plus two alternative invocation forms:
+Ktisma can be run through the console entry point `ktisma` (installed via `pip install`) or through two alternative invocation forms:
 
 ```bash
 ktisma <command> [options]
@@ -17,7 +17,7 @@ python3 /path/to/ktisma/bin/ktisma <command> [options]
 
 ## Location Options
 
-Three options locate the workspace root and its configuration files, and they are accepted by every command except `check-log`. Each path is absolute or relative to the current folder, and a leading `~` names the home folder.
+The workspace root and its configuration files can be located through three options, which are accepted by every command except `check-log`. Each path is absolute or relative to the current folder, and a leading `~` names the home folder.
 
 | Option | Description |
 | --- | --- |
@@ -25,7 +25,7 @@ Three options locate the workspace root and its configuration files, and they ar
 | `-c`, `--config PATH` | Name the workspace-root configuration file, in place of the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
 | `--config-for DIR FILE` | Give the folder `DIR` the [named place](configuration.md#configuration-files-and-their-places) `FILE`; repeat the option for several folders |
 
-The options `--config` and `--config-for` exclude each other. The named place configures the folder `DIR`, as the workspace-root file or as an overlay ([Configuration Files and Their Places](configuration.md#configuration-files-and-their-places)). The search of the root reads the named places as well ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
+The options `--config` and `--config-for` must not be given together. The folder `DIR` is configured by the file `FILE`, which serves as the workspace-root file or as an overlay ([Configuration Files and Their Places](configuration.md#configuration-files-and-their-places)). The named places are also read during the search of the root ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
 
 ## Commands
 
@@ -88,7 +88,7 @@ ktisma inspect engine <source.tex> [options]
 | `--engine ENGINE` | Override engine selection (shows what the override would be) |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
 
-Human-readable output shows the engine name, detection evidence, and ambiguity status. JSON output follows this shape:
+The engine name, the detection evidence, and the ambiguity status are shown in the human-readable output. The JSON output has this shape:
 
 ```json
 {
@@ -140,7 +140,11 @@ ktisma clean <target> [options]
 | `target` | Path to a `.tex` source file or a build directory (required) |
 | `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 
-When given a `.tex` file, ktisma resolves the workspace root as `build` does, reads the same configuration, and removes the corresponding build directory and any variant build directories. When given a directory, ktisma verifies it is a ktisma build directory (by checking for `.ktisma.lock` or a `.ktisma*` parent other than the state folder `.ktisma/`) before removing it. It resolves the workspace root from that directory, and refuses any directory inside the state folder that the key `state_dir` of the workspace root names. `clean` removes only build directories, which the next build recreates, so it asks for no confirmation.
+For a `.tex` file, the corresponding build directory and any variant build directories are removed. The workspace root and the configuration are resolved as for the command `ktisma build`.
+
+A directory is removed only if it is recognized as a ktisma build directory, by the file `.ktisma.lock` or by a `.ktisma*` parent other than the state folder `.ktisma/`. The workspace root is resolved from the target directory. Any target inside the state folder is refused, including a state folder set by the key `state_dir`.
+
+No confirmation is asked, since only build directories are removed, and the next build recreates them.
 
 ```bash
 # Clean build artifacts for a source file
@@ -165,7 +169,7 @@ ktisma check-log [--build-dir NAME] [--channel TAGS] <source-dir> [stem]
 | `--build-dir NAME` | Build directory relative to `source-dir` (default: `.ktisma_build`) |
 | `--channel TAGS` | Comma-separated measurement channels to print; repeatable |
 
-The command searches recursively below the build directory. Each selected log must report `Output written`. Its zero baseline covers fatal errors, LaTeX font warnings, TeX error lines in both supported forms, and overfull or underfull horizontal or vertical boxes. Requested channel lines are reported without affecting the exit status.
+Logs are collected recursively below the build directory. Each selected log must report `Output written`. Under the zero baseline, it must also hold no fatal error, no LaTeX font warning, no TeX error line in either supported form, and no overfull or underfull horizontal or vertical box. Requested channel lines are reported without affecting the exit status.
 
 A log need not be valid UTF-8: pdfTeX wraps log lines after a fixed number of bytes, which can split a multi-byte character, and it prints the glyphs of 8-bit font encodings as raw bytes. Each invalid byte sequence is read as the replacement character `�`. Every pattern of the baseline is ASCII, so the counts are those of the raw bytes, and a reported line shows `�` where its bytes were invalid.
 
@@ -173,7 +177,7 @@ A log need not be valid UTF-8: pdfTeX wraps log lines after a fixed number of by
 ktisma check-log --channel banner,fit,layout posters/tex poster
 ```
 
-The command exits with code `1` when a log violates the baseline or when the build directory or selected logs are absent. A missing source directory is a usage error and exits with code `2`.
+The exit code is `1` when a log violates the baseline or when the build directory or selected logs are absent. A missing source directory is a usage error, for which the exit code is `2`.
 
 ### `doctor`
 
@@ -196,9 +200,9 @@ Checks performed:
 4. The workspace root resolves (from `--root`, `KTISMA_ROOT`, or the search from the current folder)
 5. The configuration files of that workspace root validate successfully
 
-The diagnostic `workspace-root` names the root, the rule that selected it, and the source of the workspace-root file. A root that does not resolve, such as a root given above a boundary folder, fails the configuration check: the command prints its status table, reports the diagnostic of the failure, and exits with code `2`.
+The root, the rule that selected it, and the source of the workspace-root file are named in the diagnostic `workspace-root`. A root that does not resolve, such as a root given above a boundary folder, fails the configuration check: the status table is still printed, the diagnostic of the failure is reported, and the exit code is `2`.
 
-Human-readable output displays a status table with `[ok]` or `[MISSING]` for each check.
+In the human-readable output, each check is marked `[ok]` or `[MISSING]` in a status table.
 
 ### `batch`
 
@@ -216,16 +220,16 @@ ktisma batch <source-dir> [options]
 | `--watch` | **Rejected** in v1 (batch watch mode is not supported) |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
 
-Ktisma searches `source_dir` recursively. A `.tex` file is an entrypoint when it meets one of two conditions, at any depth:
+The folder `source_dir` is searched recursively. A `.tex` file is an entrypoint when it meets one of two conditions, at any depth:
 
 - it declares a document class with `\documentclass` or `\documentstyle`, and then holds `\begin{document}`, both outside a comment;
 - its name without the extension belongs to [`routing.entrypoint_names`](configuration.md#routing), in the configuration that applies to the folder of the file.
 
-`batch` leaves out every other file. The warning `files-left-out` lists the files left out directly inside `source_dir`. No message lists the files left out in subfolders.
+Every other file is left out. The files left out directly inside `source_dir` are listed in the warning `files-left-out`, whereas the files left out in subfolders are not listed in any message.
 
-A document can load its class or its body from another file, for instance through `\input{preamble}`. Ktisma does not follow `\input`, so `batch` leaves out such a document. To build it, add its name to `routing.entrypoint_names`.
+A document can load its class or its body from another file, for instance through `\input{preamble}`. The command `\input` is not followed, so such a document is left out. To build it, add its name to the key `routing.entrypoint_names`.
 
-If a build fails, or if Ktisma cannot read a file or the configuration of a folder, the batch continues and returns `COMPILATION_FAILURE` as the aggregate exit code.
+If a build fails, or if a file or the configuration of a folder cannot be read, the batch continues, and its aggregate exit code is `COMPILATION_FAILURE`.
 
 ### `variants`
 
@@ -243,7 +247,7 @@ ktisma variants <source.tex> [options]
 | `--include-default` | Build the non-variant output in addition to configured variants |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
 
-Ktisma reads variant definitions from the `[variants]` section of the resolved configuration and builds each one in a separate build directory. Output naming defaults to the [filename suffix template](configuration.md#filename-suffix-templates) `[routing].variant_filename_suffix` (default: `_{variant}`) and can be overridden per variant. `--include-default` adds the non-variant build to the same run -- suited for dual-output workflows such as `draft` + `review` or `student` + `annotated`.
+The variants must be defined in the `[variants]` section of the resolved configuration. Each one is built in a separate build directory. By default, the outputs are named through the [filename suffix template](configuration.md#filename-suffix-templates) `[routing].variant_filename_suffix` (default: `_{variant}`), which can be overridden per variant. To add the non-variant build to the same run, pass the option `--include-default`. This option is suited for dual-output workflows such as `draft` + `review` or `student` + `annotated`.
 
 ### `init`
 
@@ -258,7 +262,9 @@ ktisma init [options]
 | `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 | `--force` | Overwrite an existing wrapper script |
 
-The command creates `scripts/ktisma` in the workspace root -- a shell wrapper that sets `KTISMA_ROOT` and delegates to the vendored ktisma entry point -- and prints the VS Code configuration snippet to stdout. The location options apply to the run of `init` alone, and the wrapper does not contain them. The wrapper may hold edits of the researcher, so an existing wrapper is overwritten only with `--force`. Without `--force`, the command stops with exit code `2` and an error that names the wrapper, and does not write any file. The command writes no configuration file.
+A shell wrapper, `scripts/ktisma`, is created in the workspace root. It sets the variable `KTISMA_ROOT` and delegates to the vendored ktisma entry point. The VS Code configuration snippet is printed to stdout, and no configuration file is written. The location options apply to the run of the command `ktisma init` alone, and they are not written into the wrapper.
+
+The wrapper can hold edits made by hand, so an existing wrapper is overwritten only with the option `--force`. Without this option, the command stops with exit code `2` and an error that names the wrapper, and no file is written.
 
 ### `tex`
 
@@ -278,11 +284,11 @@ ktisma tex resolve DEPENDENCY:ENTRYPOINT [location options] [--format FORMAT]
 | `tex inspect` | Returns the same validated state with its record digest, snapshot path, receipt, and resolved entry points |
 | `tex resolve` | Verifies the selected snapshot and prints the absolute path of one qualified entry point |
 
-A workspace root that declares no `[[tex.dependencies]]` makes `tex install` succeed without installing anything, with the diagnostic `no-tex-dependencies`, which names the root.
+When the workspace root declares no `[[tex.dependencies]]`, the command `ktisma tex install` succeeds without installing anything, with the diagnostic `no-tex-dependencies`, which names the root.
 
-Only `tex install` changes dependency state by fetching sources and running package builders. By contrast, every other command, and normal document builds, only check the current snapshot. A snapshot whose receipt declares another format in `_schema` (`ktisma:tex-dependencies@1` is the current format), including a receipt written with the former `schema_version` key, counts as stale: `tex check` reports it, and `tex install` regenerates it. Accordingly, a build must stop before LaTeX when the snapshot is absent or stale, or when a file digest or resolved path fails its check.
+Dependency state is changed only by the command `ktisma tex install`, which fetches sources and runs package builders. By contrast, the current snapshot is only checked by every other command and by normal document builds. A snapshot whose receipt declares another format in `_schema` (`ktisma:tex-dependencies@1` is the current format), including a receipt written with the former `schema_version` key, counts as stale: it is reported by the command `ktisma tex check` and regenerated by the command `ktisma tex install`. Accordingly, a build stops before LaTeX when the snapshot is absent or stale, or when a file digest or resolved path fails its check.
 
-Plain output from `tex resolve` is the selected path alone. Therefore, another installed command can consume the path directly. For machine-readable output, `--format json` adds the logical identifier and record digest.
+The plain output of the command `ktisma tex resolve` is the selected path alone. Therefore, the path can be consumed directly by another installed command. For machine-readable output with the logical identifier and the record digest, pass the option `--format json`.
 
 ## Exit Codes
 
@@ -295,7 +301,7 @@ Plain output from `tex resolve` is the selected path alone. Therefore, another i
 | `4` | Lock contention |
 | `5` | Internal or unexpected runtime error |
 
-Safe routing fallback does not change a successful exit status.
+A successful exit status is not changed by the safe routing fallback.
 
 ## Output Modes
 
@@ -307,7 +313,7 @@ When an error stops a command before its result, such as an unknown variant, the
 
 ## Diagnostics
 
-All commands may emit structured diagnostics at three levels:
+Structured diagnostics may be emitted by all commands, at three levels:
 
 - **info**: informational notes (e.g., fallback routing was used)
 - **warning**: non-fatal issues (e.g., ambiguous engine detection)

@@ -1,6 +1,6 @@
 # Usage
 
-Ktisma builds LaTeX documents through a single CLI that handles engine detection, output routing, build directories, and cleanup. Three location options, `--root`, `--config` and `--config-for`, locate the workspace root and its configuration files for every command except `check-log` ([Location Options](cli-reference.md#location-options)). Without these options or the `KTISMA_ROOT` environment variable, Ktisma searches the ancestor folders of the source for the workspace root ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
+Ktisma builds LaTeX documents through a single CLI that handles engine detection, output routing, build directories, and cleanup. The workspace root and its configuration files can be located through three options, `--root`, `--config` and `--config-for`, accepted by every command except `check-log` ([Location Options](cli-reference.md#location-options)). Without these options or the `KTISMA_ROOT` environment variable, the workspace root is looked up among the ancestor folders of the source ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
 
 Ktisma requires Python 3.12 or later.
 
@@ -14,7 +14,7 @@ Compile a LaTeX source file:
 ktisma build slides-tex/week1.tex
 ```
 
-On success, ktisma prints the path to the produced PDF:
+On success, the path to the produced PDF is printed:
 
 ```text
 slides-pdfs/week1.pdf
@@ -22,7 +22,7 @@ slides-pdfs/week1.pdf
 
 ## Inspecting Decisions Before Building
 
-Preview what ktisma would do without compiling:
+Preview the engine and the destination of a document without compiling:
 
 ```sh
 # Which engine would be selected?
@@ -32,7 +32,7 @@ ktisma inspect engine slides-tex/week1.tex
 ktisma inspect route slides-tex/week1.tex
 ```
 
-Both inspect subcommands accept `--format json` for machine-readable output.
+For machine-readable output, pass the option `--format json` to either subcommand.
 
 ## Cleaning Build Artifacts
 
@@ -45,13 +45,13 @@ ktisma clean slides-tex/
 
 ## Building Multiple Documents
 
-The `batch` command builds all entrypoint `.tex` files in a directory tree:
+Build all entrypoint `.tex` files in a directory tree with the command `ktisma batch`:
 
 ```sh
 ktisma batch lectures-tex/
 ```
 
-An entrypoint file declares a document class and holds `\begin{document}`, or bears a name listed in `routing.entrypoint_names` (`main` and `index` by default). A warning lists the other `.tex` files that lie directly inside the folder. See [`batch`](cli-reference.md#batch) for the complete rule.
+An entrypoint file declares a document class and holds `\begin{document}`, or bears a name listed in `routing.entrypoint_names` (`main` and `index` by default). The other `.tex` files that lie directly inside the folder are listed in a warning. See [`batch`](cli-reference.md#batch) for the complete rule.
 
 ## Building Variants
 
@@ -61,7 +61,7 @@ Compile configured variants (e.g., review markup) alongside the default output:
 ktisma variants slides-tex/week1.tex
 ```
 
-Variant definitions live in the `[variants]` table of `ktisma.toml` and inject LaTeX preamble content via `latexmk -usepretex`. See [Build Lifecycle](build-lifecycle.md) for the full reference.
+The variants must be defined in the `[variants]` table of `ktisma.toml`. The LaTeX preamble content of each variant is injected via `latexmk -usepretex`. See [Build Lifecycle](build-lifecycle.md) for the full reference.
 
 ## Verifying Prerequisites
 
@@ -96,7 +96,7 @@ ktisma init --root /path/to/workspace
 
 ## Setting Up VS Code Integration
 
-The `init` command prints a ready-to-use LaTeX Workshop configuration. For manual setup, add the following to `.code-workspace` or `.vscode/settings.json`:
+A ready-to-use LaTeX Workshop configuration is printed by the command `ktisma init`. For manual setup, add the following to `.code-workspace` or `.vscode/settings.json`:
 
 ```jsonc
 "latex-workshop.latex.tools": [
@@ -119,7 +119,7 @@ The `init` command prints a ready-to-use LaTeX Workshop configuration. For manua
 "latex-workshop.latex.autoClean.run": "never"
 ```
 
-`autoClean` must be `"never"` because ktisma manages cleanup through its own policies. See [Editor Integration](editor-integration.md) for other editors and advanced configuration.
+The setting `latex-workshop.latex.autoClean.run` must be `"never"`, because cleanup is managed by the policies of ktisma. See [Editor Integration](editor-integration.md) for other editors and advanced configuration.
 
 ## Next Steps
 
