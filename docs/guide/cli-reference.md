@@ -23,7 +23,7 @@ The workspace root and its configuration files can be located through three opti
 | --- | --- |
 | `-r`, `--root PATH` | Set the workspace root folder; the option overrides `KTISMA_ROOT` |
 | `-c`, `--config PATH` | Name the workspace-root configuration file, in place of the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
-| `--config-for DIR FILE` | Give the folder `DIR` the [named place](configuration.md#configuration-files-and-their-places) `FILE`; repeat the option for several folders |
+| `--config-for DIR FILE` | Bind `FILE` to `DIR` as a [named place](configuration.md#configuration-files-and-their-places). Repeat the option for distinct folders. |
 
 The options `--config` and `--config-for` must not be given together. The folder `DIR` is configured by the file `FILE`, which serves as the workspace-root file or as an overlay ([Configuration Files and Their Places](configuration.md#configuration-files-and-their-places)). The named places are also read during the search of the root ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
 

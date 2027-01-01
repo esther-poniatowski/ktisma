@@ -4,47 +4,50 @@ The configuration of Ktisma has a single format: TOML, in one file per folder.
 
 ## Configuration Files and Their Places
 
-One configuration file per folder is read, and the files of nested folders are stacked. At each of the three places of a folder, the file must be named `ktisma.toml`, without a leading dot. A file named `.ktisma.toml` is not read: the former name is retired without a fallback.
+Ktisma reads one configuration file per folder and stacks the files of nested folders. The three ordinary places of each folder use the name `ktisma.toml`, without a leading dot. The search skips the former name `.ktisma.toml` at these places.
 
 Two kinds of file are distinguished by their folder:
 
-- **The workspace-root file** holds the configuration of the whole workspace. The workspace-root file lies at one of the places of the workspace root or at its named place, unless the option `--config` names another file.
+- **The workspace-root file** holds the configuration of the whole workspace. The workspace-root file lies at an ordinary or named place of the workspace root, unless the option `--config` names another file.
 - **An overlay** holds the configuration of its own folder and of the folders below it. Each folder below the workspace root, down to the source directory included, may hold one overlay.
 
-The file of each folder is looked up by [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) at three [places](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md#the-places-of-a-folder):
+[Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) checks three [ordinary places](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md#the-places-of-a-folder) in each folder:
 
 1. `ktisma.toml` in the folder;
 2. `ktisma.toml` in the subfolder `.config/` of the folder;
 3. `ktisma.toml` in the subfolder `config/` of the folder.
 
-The table `[tool.ktisma]` of `pyproject.toml` is not read. A folder must hold at most one file among its places and its named place. When a folder holds more, the command stops with an error that names each file. In the subfolder `config/`, only the file `ktisma.toml` is looked up, so the files of other tools, such as `config/black.toml`, raise no error.
+Ktisma skips the table `[tool.ktisma]` in `pyproject.toml`. The search accepts at most one configuration file across the ordinary and named places of a folder. Two occupied places raise an error that names both files. The option `--config` replaces even competing files at the root. In `config/`, the search checks only `ktisma.toml`. Files of other tools, such as `config/black.toml`, raise no error.
 
-The files at the places of a folder configure that folder without an option. A file kept elsewhere, such as in `config/tools/`, configures a folder only when an option names it. To configure a folder with such a file, name the file through one of two options. A relative path is read from the current folder:
+A file at an ordinary place needs no option. A file kept elsewhere, such as in `config/tools/`, needs one of the following options. Relative paths resolve against the current folder.
 
-- The option `--config` names the workspace-root file. The named file replaces the files at the places of the root, so two files at those places raise no error. With this option, each overlay is read only at the places of its own folder.
-- The option `--config-for DIR FILE` gives the folder `DIR` a *named place*: the file `FILE`, beside the three places of the folder. The option may be repeated for several folders. The named place configures `DIR` in the same way as a file at one of its places: the file is the workspace-root file when `DIR` is the workspace root, and an overlay otherwise.
+- The option `--config` selects the file for the resolved root. The search still checks the ordinary places of each folder below the root for overlays.
+- `--config-for DIR FILE` binds `FILE` to `DIR` for this invocation. The search checks that file as an additional place of `DIR`. Repeat the option for distinct folders. This additional position is a *named place*. The file serves as the workspace-root file when `DIR` is the root. When `DIR` lies below the root on the search path, the file serves as an overlay.
 
-Both commands below are run from a workspace folder whose configuration file lies in `config/tools/`. The first command names that file for the root selected by the search. The second command gives the folder `.` the named place `config/tools/ktisma.toml`:
+Both commands run from the folder `.`. The file `lectures-tex/ktisma.toml` contains no boundary marker. The folder `.` and its ancestors have no configuration at their ordinary places. The variable `KTISMA_ROOT` is unset.
 
 ```sh
 ktisma build lectures-tex/week1.tex --config config/tools/ktisma.toml
 ktisma build lectures-tex/week1.tex --config-for . config/tools/ktisma.toml
 ```
 
-When `lectures-tex/` holds an overlay and no folder from `.` upward holds a file at its places, the two commands select different roots. With the first command, the root is `lectures-tex/`, and the overlay of that folder is replaced by the named file. With the second command, the root is `.`, with the named file as the workspace-root file and the file of `lectures-tex/` as its overlay.
+- With `--config`, the search selects `lectures-tex/` as the root. The option replaces its root file `lectures-tex/ktisma.toml` with `config/tools/ktisma.toml`. The stack contains only the supplied file.
+- With `--config-for`, the search also finds a configuration for `.` and selects that folder as the root. The stack begins with `config/tools/ktisma.toml`. The file `lectures-tex/ktisma.toml` now serves as an overlay.
+
+If `lectures-tex/ktisma.toml` sets `root = true`, both commands select `lectures-tex/` as the root. The option `--config` still replaces its file. The named place of `.` lies above the boundary. The second command reads only `lectures-tex/ktisma.toml`.
 
 When one of these options cannot be applied, the command stops with exit code `2` and one of three diagnostics:
 
 - `missing-config`: a file named by either option does not exist;
-- `competing-places`: a folder holds a file at one of its three places beside its named place;
+- `competing-places`: two places of one folder hold configuration files;
 - `invalid-request`: the options are invalid:
   - both options are given;
   - the option `--config-for` names one folder twice;
   - one file configures two of the folders read by the command;
-  - the named place of a folder is already one of its three places;
-  - the named place lacks the extension `.toml`, or is named `pyproject.toml`.
+  - the file bound to a folder already lies at an ordinary place of that folder;
+  - the bound file lacks the extension `.toml`, or is named `pyproject.toml`.
 
-A named place is read only when its folder lies between the workspace root and the source directory, both included. The file of any other named place must still exist.
+The search checks a named place when it visits the folder. Each bound file must exist even when the search never reaches its folder. The option `--root` or the variable `KTISMA_ROOT` can select a root outside the search path. Such a root can use its named place. The fallback to the current folder checks only ordinary places when the start lies outside that folder.
 
 The state folder holds the TeX snapshots of `ktisma tex install`, the pointer `tex-current` that selects one of them, and the lock of a running installation. This folder is `.ktisma/` below the workspace root, unless another folder is named by the key `state_dir` of the workspace-root file (see [State Folder](#state-folder)). It holds no configuration file.
 
