@@ -2,8 +2,8 @@
 Location of the workspace root and of its configuration files, answered by Hodegos for Ktisma.
 
 Hodegos resolves the root of a command and the places of `ktisma.toml`, as its specification states
-(https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). The places of a
-folder are `ktisma.toml` in the folder, the same file in its subfolder `.config/`, and the same
+(https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). The ordinary places
+of a folder are `ktisma.toml` in the folder, the same file in its subfolder `.config/`, and the same
 file in its subfolder `config/`. Two places of one folder holding a file is an error. The option
 `--config` names the file of the root, and the option `--config-for` binds a file to one folder.
 Ktisma stacks one file per folder: the file of the root configures the whole workspace, and the
@@ -64,7 +64,7 @@ stacked per folder, and the key `root` as the boundary of a workspace. The searc
 the nearest folder whose file sets `root = true`, else the outermost folder holding a file."""
 
 CONFIG_FILENAME = TOOL.file_names[0]
-"""Name of the configuration file at each of the three places of a folder."""
+"""Name of the configuration file at each of the three ordinary places of a folder."""
 
 
 @dataclass(frozen=True)
@@ -95,7 +95,7 @@ _ORIGINS = {
 """Report of each rule of Hodegos that selects a root, keyed by its value of `root_origin`."""
 
 _SOURCES = {
-    "place": "found at a place of the root",
+    "place": "found at an ordinary place of the root",
     "named-place": "named by --config-for",
     "option": "named by --config",
 }

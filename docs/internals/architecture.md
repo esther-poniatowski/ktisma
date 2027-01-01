@@ -74,7 +74,7 @@ Effectful layer. Implements application-defined protocols. Performs filesystem I
 
 - the root;
 - the rule that selected the root;
-- the workspace-root file, if any, and its source: a place, a named place or the option `--config`;
+- the workspace-root file, if any, and its source: an ordinary place, a named place or the option `--config`;
 - the stack of configuration files from the root down to the folder.
 
 The loader `TomlConfigLoader` reads the files of that stack, and the layer of the root is the file that configures the root folder.
