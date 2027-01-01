@@ -10,7 +10,7 @@ This guide walks through replacing a manual `.latexmkrc` + helper script setup w
 | Helper shell scripts (`latexmk-helper.sh`, `compile.sh`) | ktisma routing + materialization | PDF placement handled automatically |
 | `$success_cmd` post-processing | Built-in cleanup and output routing | No shell glue needed |
 | `.latexmk_build/` | `.ktisma_build/` | Per-job build directories with lockfiles |
-| Manual `mkdir -p` + `latexmk` in editor config | Single `ktisma build` call | Editor recipe calls ktisma directly |
+| Manual `mkdir -p` + `latexmk` in editor config | Single `ktisma build` call | Ktisma called directly by the editor recipe |
 | `compile-batch-to-pdfs.sh` | `ktisma batch` | Builds the entrypoint `.tex` files of a directory tree |
 | `compile-dual-versions.sh` | `ktisma variants` / `ktisma build --variant` | Variant compilation via config |
 
@@ -47,7 +47,7 @@ $pdf_mode = 4;  # lualatex
 default = "lualatex"
 ```
 
-ktisma also auto-detects engines from source preambles (e.g., `\RequireLuaTeX`, `fontspec`), so the explicit setting may be unnecessary. See [Engine Detection](engine-detection.md).
+The engine of each source is also auto-detected from its preamble (e.g., `\RequireLuaTeX`, `fontspec`), so the explicit setting might be unnecessary. See [Engine Detection](engine-detection.md).
 
 **SyncTeX** — if the `.latexmkrc` disabled it:
 
@@ -62,9 +62,9 @@ $pdflatex = 'pdflatex -interaction=nonstopmode -synctex=0 %O %S';
 synctex = false
 ```
 
-ktisma enables SyncTeX by default (useful for PDF-to-source navigation in editors).
+SyncTeX is enabled by default (useful for PDF-to-source navigation in editors).
 
-**Custom output directories** — if the old helper script moved PDFs to specific locations, the default `-tex` to `-pdfs` suffix convention likely handles it. If not, use explicit route rules:
+**Custom output directories** — if the old helper script moved PDFs to specific locations, this placement is likely covered by the default `-tex` to `-pdfs` suffix convention. If not, use explicit route rules:
 
 ```toml
 [routes]
@@ -108,7 +108,7 @@ Replace the old latexmk tool and recipe in the VS Code workspace or settings fil
 "latex-workshop.latex.autoClean.run": "never"
 ```
 
-Add `--root %WORKSPACE_FOLDER%` only to pin the workspace root explicitly.
+To pin the workspace root explicitly, add `--root %WORKSPACE_FOLDER%`; otherwise, omit this option.
 
 See [Editor Integration](editor-integration.md) for other editors.
 
@@ -129,7 +129,7 @@ If not already present, also add:
 
 ### 5. Remove Old Build Infrastructure
 
-Delete the files that ktisma replaces:
+Delete the files replaced by ktisma:
 
 - `.latexmkrc`
 - Helper scripts (e.g., `latexmk-helper.sh`, `compile-batch-to-pdfs.sh`, `compile-dual-versions.sh`)
@@ -150,7 +150,7 @@ python3 vendor/ktisma/bin/ktisma build lectures-tex/week1.tex
 
 ## Transitional .latexmkrc Shim
 
-To keep `latexmk` working during a gradual transition (e.g., CI pipelines that call `latexmk` directly), ktisma can generate a minimal `.latexmkrc` shim:
+To keep `latexmk` working during a gradual transition (e.g., CI pipelines that call `latexmk` directly), a minimal `.latexmkrc` shim can be generated:
 
 ```python
 from ktisma.adapters.latexmkrc import write_latexmkrc
@@ -159,13 +159,13 @@ from pathlib import Path
 write_latexmkrc(workspace_root=Path("."))
 ```
 
-This produces a `.latexmkrc` that uses the same build directory layout as ktisma. Remove it once the project has fully migrated to calling ktisma directly. See [Editor Integration: Transitional .latexmkrc](editor-integration.md#transitional-latexmkrc-generation).
+The resulting `.latexmkrc` uses the same build directory layout as ktisma. Remove this file once the project has fully migrated to calling ktisma directly. See [Editor Integration: Transitional .latexmkrc](editor-integration.md#transitional-latexmkrc-generation).
 
 ## Common Migration Scenarios
 
 ### Flat Project (Single .tex File)
 
-No special routing needed. The default config works:
+No special routing is needed. The default config is sufficient:
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -175,7 +175,7 @@ The PDF is placed beside the source file (fallback routing).
 
 ### Multi-Document Project with -tex/-pdfs Convention
 
-If the project already uses the `-tex`/`-pdfs` directory naming, the default suffix convention handles routing automatically. For nested `main.tex` files, enable entrypoint collapse:
+If the project already uses the `-tex`/`-pdfs` directory naming, routing is handled automatically by the default suffix convention. For nested `main.tex` files, enable entrypoint collapse:
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -202,7 +202,7 @@ payload = "\\def\\ShowReviewMarkup{}"
 filename_suffix = "_review"
 ```
 
-Build both outputs:
+To build both outputs, run:
 
 ```bash
 # Default build

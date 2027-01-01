@@ -1,10 +1,10 @@
 # Engine Detection
 
-Ktisma automatically selects the correct LaTeX engine for each source file by inspecting magic comments, preamble markers, and configuration defaults.
+The correct LaTeX engine of each source file is selected automatically from magic comments, preamble markers, and configuration defaults.
 
 ## Detection Steps
 
-Engine detection follows a strict precedence chain. The first step that produces a definitive result wins:
+Engine detection follows a strict precedence chain. The engine is given by the first step that produces a definitive result:
 
 1. **Magic comment**: Honor `% !TeX program = <engine>` if present in the source file.
 2. **Definitive preamble markers**: Scan the main-file preamble (up to `\begin{document}`) for engine-specific commands.
@@ -13,22 +13,22 @@ Engine detection follows a strict precedence chain. The first step that produces
 
 ### CLI Override
 
-The `--engine` flag bypasses all detection and uses the specified engine directly. This takes the highest precedence of all.
+To bypass all detection and use a given engine directly, pass the option `--engine`. This option takes the highest precedence of all.
 
 ## Input Boundary
 
-Infrastructure reads the source file and extracts:
+The inputs of engine detection are extracted from the source file by the infrastructure layer:
 
 - **Magic comments**: `% !TeX program = ...` directives
 - **Preamble text**: all content before `\begin{document}`
 
-These are packaged into a `SourceInputs` object. The domain detection function consumes this typed input and the resolved configuration — it never reads files directly.
+These inputs are packaged into a `SourceInputs` object. This typed object and the resolved configuration are passed to the domain detection function, which never reads files directly.
 
 ## Marker Classes
 
 ### Definitive XeLaTeX Markers
 
-These markers conclusively identify a document that requires XeLaTeX:
+XeLaTeX is conclusively required by a document that contains one of these markers:
 
 | Pattern | Description |
 | --- | --- |
@@ -38,7 +38,7 @@ These markers conclusively identify a document that requires XeLaTeX:
 
 ### Definitive LuaLaTeX Markers
 
-These markers conclusively identify a document that requires LuaLaTeX:
+LuaLaTeX is conclusively required by a document that contains one of these markers:
 
 | Pattern | Description |
 | --- | --- |
@@ -50,7 +50,7 @@ These markers conclusively identify a document that requires LuaLaTeX:
 
 ### Ambiguous Modern-Engine Markers
 
-These markers indicate a modern Unicode engine is needed but do not distinguish between XeLaTeX and LuaLaTeX:
+The need for a modern Unicode engine is indicated by these markers, but not the choice between XeLaTeX and LuaLaTeX:
 
 | Pattern | Description |
 | --- | --- |
@@ -78,12 +78,12 @@ Engine names are normalized to canonical forms:
 
 ## Custom Engine Rules
 
-The detection function accepts an optional `custom_rules` parameter: a list of `EngineRule` objects, each containing an engine name and a list of `(regex_pattern, description)` marker tuples. Custom rules are checked after magic comments but before the built-in marker scan, allowing users to supplement detection without modifying the core module.
+To supplement detection without modifying the core module, pass a list of `EngineRule` objects to the detection function, as the optional parameter `custom_rules`. Each object contains an engine name and a list of `(regex_pattern, description)` marker tuples. Custom rules are checked after magic comments but before the built-in marker scan.
 
 ## Limitations
 
-- **Include-following**: v1 does not follow `\input` or `\include` directives. Documents whose engine-specific setup lives in included files must pin their engine via magic comment or config.
-- **Preamble boundary**: Detection only scans text before `\begin{document}`. Markers appearing after this boundary are not considered.
+- **Include-following**: The directives `\input` and `\include` are not followed in v1. For a document whose engine-specific setup is written in included files, the engine must be pinned via magic comment or config.
+- **Preamble boundary**: Only the text before `\begin{document}` is scanned. Markers appearing after this boundary are not considered.
 
 ## Configuration
 
@@ -100,8 +100,8 @@ strict_detection = false     # Fail on ambiguity instead of falling back
 
 **Document with `\RequireLuaTeX`**: Detected as `lualatex` (definitive marker, step 2).
 
-**Document using `fontspec` only**: Detected as `lualatex` with an ambiguity warning (step 3, using `modern_default`). With `strict_detection = true`, this would fail.
+**Document using `fontspec` only**: Detected as `lualatex` with an ambiguity warning (step 3, using `modern_default`). With `strict_detection = true`, the detection fails with an error.
 
-**Document with `% !TeX program = xelatex` and `fontspec`**: Detected as `xelatex` (magic comment wins at step 1, preamble markers are not checked).
+**Document with `% !TeX program = xelatex` and `fontspec`**: Detected as `xelatex` (engine given by the magic comment at step 1; preamble markers are not checked).
 
 **Plain document with no markers**: Detected as `pdflatex` (config default, step 4).

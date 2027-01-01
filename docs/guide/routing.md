@@ -1,6 +1,6 @@
 # Routing
 
-Routing determines where the compiled PDF is placed after a successful build. Ktisma uses a multi-step resolution chain that guarantees every build produces a routed output — the final step always succeeds.
+The destination of the compiled PDF after a successful build is determined by routing. A destination is guaranteed for every build by a multi-step resolution chain, whose final step always succeeds.
 
 ## Resolution Chain
 
@@ -14,17 +14,17 @@ Routing precedence, highest first:
 6. **Suffix convention** (`-tex/` to `-pdfs/`)
 7. **Safe fallback** (beside the source file)
 
-The first step that produces a match is used. Step 7 always resolves, ensuring routing mismatch never strands a PDF.
+The first step that produces a match is used. Step 7 always resolves, so no PDF can be stranded by a routing mismatch.
 
 ## CLI Overrides
 
-Use `--output` to choose the exact PDF path:
+To choose the exact PDF path, use the option `--output`:
 
 ```bash
 ktisma build paper.tex --output ~/Desktop/review-copy.pdf
 ```
 
-Use `--output-dir` to preserve ktisma's filename logic while overriding the directory:
+To override the directory while preserving ktisma's filename logic, use the option `--output-dir`:
 
 ```bash
 ktisma build paper.tex --output-dir ~/Desktop/
@@ -42,7 +42,7 @@ The path resolves relative to the source file's directory. A trailing `/` indica
 
 ## Placeholders in Output Paths
 
-The output path of a magic comment and the target of a `[routes]` rule may contain `{name}` placeholders, so that the published filename differs from the source filename without repeating names that ktisma can derive:
+The output path of a magic comment and the target of a `[routes]` rule can contain `{name}` placeholders, so that the published filename can differ from the source filename without repeating names derivable by ktisma:
 
 | Placeholder | Value |
 | --- | --- |
@@ -62,9 +62,9 @@ author = "Doe"
 % !ktisma output = ../poster-pdfs/{author}_{artifact}.pdf
 ```
 
-Built from `artifacts/topic_poster_ccn2026/poster-tex/poster.tex`, this writes `artifacts/topic_poster_ccn2026/poster-pdfs/Doe_topic_poster_ccn2026.pdf`.
+With this configuration, and this comment in `artifacts/topic_poster_ccn2026/poster-tex/poster.tex`, the PDF is written to `artifacts/topic_poster_ccn2026/poster-pdfs/Doe_topic_poster_ccn2026.pdf`.
 
-An artifact pattern is matched against the whole workspace-relative path of an ancestor, one path component at a time, so `artifacts/*` names the directories directly under `artifacts/` and never a directory nested inside one of them. A placeholder that cannot be resolved stops the build with an `unresolved-placeholder` error, rather than writing a filename that contains the literal `{name}`.
+An artifact pattern is matched against the whole workspace-relative path of an ancestor, one path component at a time, so `artifacts/*` names the directories directly under `artifacts/` and never a directory nested inside one of them. When a placeholder cannot be resolved, the build stops with an `unresolved-placeholder` error, so no file will be written under a name that contains the literal `{name}`.
 
 ## Explicit Route Rules
 
@@ -81,13 +81,13 @@ Patterns use glob syntax and match against the source file's path relative to th
 
 ### Specificity Scoring
 
-When multiple route rules match the same source file within a single config layer, ktisma uses specificity scoring to choose:
+When multiple route rules match the same source file within a single config layer, one rule is chosen by specificity scoring:
 
 1. **Exact file matches** beat glob matches.
 2. **More literal path segments** beat fewer.
 3. **Fewer wildcard segments** beat more.
-4. If remaining candidates resolve to the **same destination**, the ambiguity is harmless and ktisma proceeds silently.
-5. Otherwise, ktisma emits a **warning diagnostic** and uses the first matching rule in declaration order.
+4. If remaining candidates resolve to the **same destination**, the ambiguity is harmless and no diagnostic is emitted.
+5. Otherwise, a **warning diagnostic** is emitted and the first matching rule in declaration order is used.
 
 ### Route Target Resolution
 
@@ -98,7 +98,7 @@ When multiple route rules match the same source file within a single config laye
 
 ## Suffix Convention
 
-The default naming convention maps `*-tex/` source directories to sibling `*-pdfs/` output directories:
+Under the default naming convention, `*-tex/` source directories are mapped to sibling `*-pdfs/` output directories:
 
 | Source | Output |
 | --- | --- |
@@ -110,9 +110,9 @@ This convention applies when:
 - The source directory name ends with the configured `source_suffix` (default: `-tex`)
 - No explicit route rule or override matched
 
-The suffix convention preserves relative paths beneath the source root and preserves the source basename. Missing `*-pdfs/` siblings are created automatically when the output is materialized.
+Both the source basename and the relative path beneath the source root are preserved by the suffix convention. Missing `*-pdfs/` siblings are created automatically when the output is materialized.
 
-If multiple nested directories match the configured `source_suffix`, ktisma uses the nearest match and emits a warning diagnostic describing the ignored outer matches.
+If multiple nested directories match the configured `source_suffix`, the nearest match is used, and the ignored outer matches are described in a warning diagnostic.
 
 ### Configuring the Convention
 
@@ -127,7 +127,7 @@ variant_filename_suffix = "_{variant}"
 
 ### Entrypoint Collapse
 
-By default, the source basename is always preserved. Repositories that prefer collapsing entrypoint filenames into the parent directory name can opt in:
+By default, the source basename is always preserved. To collapse entrypoint filenames into the parent directory name instead, enable the key `collapse_entrypoint_names`:
 
 ```toml
 [routing]
@@ -142,9 +142,9 @@ With this configuration:
 | `slides-tex/deck/main.tex` | `slides-pdfs/deck.pdf` |
 | `slides-tex/deck/appendix.tex` | `slides-pdfs/deck/appendix.pdf` |
 
-Collapse only applies to files whose stem matches one of the `entrypoint_names`. Other files preserve the full relative path.
+Collapse only applies to files whose stem matches one of the `entrypoint_names`. For other files, the full relative path is preserved.
 
-The key `entrypoint_names` also selects files for [`ktisma batch`](cli-reference.md#batch), whether or not `collapse_entrypoint_names` is enabled. Therefore, a name added for `batch` also collapses the route of each file that bears it when the collapse is enabled.
+A file is also selected for [`ktisma batch`](cli-reference.md#batch) when its stem is listed in the key `entrypoint_names`, whether or not `collapse_entrypoint_names` is enabled. Therefore, when the collapse is enabled, the route of each file that bears a name added for `batch` is also collapsed.
 
 ## Safe Fallback
 
@@ -152,21 +152,21 @@ If no explicit rule or convention applies:
 
 - The PDF is materialized **next to the source file** (same directory, `.pdf` extension).
 - A diagnostic is emitted explaining that fallback routing was used.
-- If the source lies outside the workspace root, ktisma emits an additional warning explaining that workspace-relative routes and suffix conventions were skipped.
+- If the source lies outside the workspace root, an additional warning is emitted, explaining that workspace-relative routes and suffix conventions were skipped.
 - The build remains successful — fallback does not change the exit code.
 
-This ensures the only successful PDF is never lost due to a routing configuration gap.
+Therefore, the only successful PDF cannot be lost because of a gap in the routing configuration.
 
 ## Variant Output Naming
 
-Variant builds can customize both the filename and the destination. By default, ktisma appends the configured `variant_filename_suffix` [template](configuration.md#filename-suffix-templates):
+Both the filename and the destination can be customized for a variant build. By default, the configured `variant_filename_suffix` [template](configuration.md#filename-suffix-templates) is added to the filename, before the extension:
 
 | Base | Variant | Output |
 | --- | --- | --- |
 | `exercises.tex` | `review` | `exercises_review.pdf` |
 | `exercises.tex` | `handout` | `exercises_handout.pdf` |
 
-Override per variant:
+To override the filename or the destination of one variant, set the keys of its table `[variants.<name>]`:
 
 ```toml
 [routing]
@@ -179,20 +179,20 @@ filename_suffix = ""
 output = "../review-pdfs/"
 ```
 
-- `default_filename_suffix` changes the non-variant filename.
-- `variant_filename_suffix` changes the default variant filename pattern.
-- `variants.<name>.filename_suffix` overrides the pattern for one variant.
-- `variants.<name>.output` overrides the routed output directory or file for one variant.
+- The non-variant filename is changed by the key `default_filename_suffix`.
+- The default variant filename pattern is changed by the key `variant_filename_suffix`.
+- The pattern for one variant is overridden by the key `variants.<name>.filename_suffix`.
+- The routed output directory or file for one variant is overridden by the key `variants.<name>.output`.
 
 ## Inspecting Routes
 
-Use `inspect route` to see where a file would be routed without building:
+To see where a file would be routed without building, use the command `ktisma inspect route`:
 
 ```bash
 ktisma inspect route slides-tex/week1.tex
 ```
 
-Add `--format json` for machine-readable output:
+For machine-readable output, add `--format json`:
 
 ```json
 {
@@ -206,4 +206,4 @@ Add `--format json` for machine-readable output:
 
 ## Custom Route Resolvers
 
-The routing function accepts an optional `extra_resolvers` parameter: a list of callables matching the `RouteResolver` signature. Custom resolvers are checked after magic-comment overrides but before the built-in config route rules, allowing pluggable resolution strategies without modifying the core routing module.
+To plug in a resolution strategy without modifying the core routing module, pass a list of callables matching the `RouteResolver` signature to the routing function, as the optional parameter `extra_resolvers`. Custom resolvers are checked after magic-comment overrides but before the built-in config route rules.

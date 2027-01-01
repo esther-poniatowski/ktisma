@@ -1,6 +1,6 @@
 # Configuration Recipes
 
-Each recipe below is a self-contained `ktisma.toml` snippet for a common use case. For the full schema, see the [configuration reference](../configuration.md).
+Each recipe below is a self-contained `ktisma.toml` snippet for a common use case. For the full schema, see the [configuration reference](configuration.md).
 
 ## Minimal Configuration (Zero-Config Defaults)
 
@@ -36,7 +36,7 @@ collapse_entrypoint_names = true
 
 Files that are not named `main` or `index` are unaffected — they keep their original basename.
 
-See [Routing: Entrypoint Collapse](../routing.md#entrypoint-collapse).
+See [Routing: Entrypoint Collapse](routing.md#entrypoint-collapse).
 
 ## Dual Compilation with Variants
 
@@ -54,7 +54,7 @@ payload = "\\def\\ShowReviewMarkup{}"
 filename_suffix = "_review"
 ```
 
-Build the default output and the configured variant:
+To build the default output and the configured variant, run:
 
 ```bash
 # Default output
@@ -69,7 +69,7 @@ python3 vendor/ktisma/bin/ktisma build exercises-tex/algebra.tex --variant revie
 python3 vendor/ktisma/bin/ktisma variants exercises-tex/algebra.tex --include-default
 ```
 
-Each variant builds in its own isolated directory (`.ktisma_build/review/`) to avoid interference. See [Build Lifecycle: Variants](../build-lifecycle.md#variants).
+To avoid interference, each variant is built in its own isolated directory (`.ktisma_build/review/`). See [Build Lifecycle: Variants](build-lifecycle.md#variants).
 
 ## LuaLaTeX by Default
 
@@ -82,7 +82,7 @@ _schema = "ktisma:configuration@1"
 default = "lualatex"
 ```
 
-ktisma still auto-detects from source preambles — this setting only affects files where no definitive engine marker is found. See [Engine Detection](../engine-detection.md).
+The engine of each source is still auto-detected from its preamble — only files without a definitive engine marker are affected by this setting. See [Engine Detection](engine-detection.md).
 
 ## Explicit Route Rules
 
@@ -97,7 +97,7 @@ _schema = "ktisma:configuration@1"
 "papers/**/main.tex" = "compiled/"
 ```
 
-Route patterns are matched against the source path relative to the workspace root. The most specific matching rule wins. See [Routing: Explicit Route Rules](../routing.md#explicit-route-rules) for specificity scoring.
+Route patterns are matched against the source path relative to the workspace root. The most specific matching rule is applied. See [Routing: Explicit Route Rules](routing.md#explicit-route-rules) for specificity scoring.
 
 A target ending with `/` is treated as a directory — the PDF keeps its original filename. A target with a file extension is treated as the exact output path.
 
@@ -105,7 +105,7 @@ A target ending with `/` is treated as a directory — the PDF keeps its origina
 
 **Use case**: most documents use `pdflatex`, but one subdirectory requires `lualatex`.
 
-Place a `ktisma.toml` overlay in the subdirectory:
+To override the engine there, place a `ktisma.toml` overlay in the subdirectory:
 
 ```text
 my-project/
@@ -124,7 +124,7 @@ Contents of `special-tex/ktisma.toml`:
 default = "lualatex"
 ```
 
-Overlay configs merge with the workspace-level config — only the overridden keys change. See [Configuration: Precedence](../configuration.md#configuration-precedence) and [Merge Semantics](../configuration.md#merge-semantics).
+Overlay configs merge with the workspace-level config — only the overridden keys change. See [Configuration: Precedence](configuration.md#configuration-precedence) and [Merge Semantics](configuration.md#merge-semantics).
 
 ## Custom Source and Output Suffixes
 
@@ -138,7 +138,7 @@ source_suffix = "-src"
 output_suffix = "-out"
 ```
 
-See [Routing: Configuring the Convention](../routing.md#configuring-the-convention).
+See [Routing: Configuring the Convention](routing.md#configuring-the-convention).
 
 ## Preserving Build Artifacts for Debugging
 
@@ -151,10 +151,10 @@ _schema = "ktisma:configuration@1"
 cleanup = "never"
 ```
 
-The build directory (`.ktisma_build/`) and its contents are preserved after every build. To clean up manually:
+The build directory (`.ktisma_build/`) and its contents are preserved after every build. To clean up manually, run:
 
 ```bash
 python3 vendor/ktisma/bin/ktisma clean lectures-tex/week1.tex
 ```
 
-See [Build Lifecycle: Cleanup Policies](../build-lifecycle.md#cleanup-policies) for all available policies (`never`, `on_success`, `on_output_success`, `always`).
+See [Build Lifecycle: Cleanup Policies](build-lifecycle.md#cleanup-policies) for all available policies (`never`, `on_success`, `on_output_success`, `always`).

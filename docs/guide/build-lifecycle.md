@@ -21,7 +21,7 @@ A `ktisma build` invocation follows these steps in order:
 13. **Release lock**: Release the build lock.
 14. **Return result**: Return a `BuildResult` with exit code, decisions, produced paths, and diagnostics.
 
-If `--dry-run` is specified, the pipeline stops after step 7 and returns the plan without performing any side effects.
+To obtain the plan without any side effect, pass the option `--dry-run`: the pipeline then stops after step 7 and returns the plan.
 
 ## Build Directories
 
@@ -43,7 +43,7 @@ source-dir/
         └── .ktisma.lock
 ```
 
-The build directory name is `<stem>/` for regular builds and `<stem>-<variant>/` for variant builds. The directory name configured via `[build].out_dir_name` (default: `.ktisma_build`).
+The build directory name is `<stem>/` for regular builds and `<stem>-<variant>/` for variant builds. Both are created in a parent directory, whose name is configured via the key `[build].out_dir_name` (default: `.ktisma_build`).
 
 ### Expected Artifact Path
 
@@ -51,7 +51,7 @@ The expected PDF is always `<build-dir>/<source-stem>.pdf`, matching `latexmk`'s
 
 ## Lock Semantics
 
-Locks prevent concurrent builds of the same source file from corrupting intermediate artifacts.
+Without locks, intermediate artifacts could be corrupted by concurrent builds of the same source file.
 
 ### Lock File
 
@@ -72,7 +72,7 @@ A lock is considered stale only when **both** conditions are met:
 1. The lock was created on the **same hostname** as the current process.
 2. The owning **PID no longer exists**.
 
-If the lock is from a different host, or the PID is still alive, the lock is considered live and ktisma exits with a lock-contention error. Ktisma never guesses that a live lock is stale.
+If the lock is from a different host, or the PID is still alive, the lock is considered live and the build stops with a lock-contention error. A live lock is never assumed to be stale.
 
 ### Special Cases
 
@@ -82,11 +82,11 @@ If the lock is from a different host, or the PID is still alive, the lock is con
 
 ### Release
 
-Lock release removes the lock file. Release is always attempted in a `finally` block to ensure cleanup even on exceptions.
+To release the lock, its file is removed. To ensure this removal even on exceptions, release is always attempted in a `finally` block.
 
 ## Cleanup Policies
 
-The cleanup policy determines whether the build directory is removed after compilation.
+After compilation, the build directory is removed or kept according to the cleanup policy.
 
 | Policy | Behavior |
 | --- | --- |
@@ -104,9 +104,9 @@ The cleanup policy determines whether the build directory is removed after compi
 
 ### Safety Rules
 
-- Cleanup **never** removes the build directory after a compile failure, regardless of the configured policy. Failed builds are preserved for inspection.
-- Cleanup failure after a successful build emits a warning but does not change the exit code.
-- Signal-driven teardown (SIGINT, SIGTERM) skips cleanup entirely.
+- After a compile failure, the build directory is **never** removed, regardless of the configured policy. Failed builds are preserved for inspection.
+- When cleanup fails after a successful build, a warning is emitted, but the exit code does not change.
+- On signal-driven teardown (SIGINT, SIGTERM), cleanup is skipped entirely.
 
 ## Watch Mode
 
@@ -117,14 +117,14 @@ Watch mode wraps `latexmk -pvc` in an application-level session.
 1. **Startup**: Resolve config, engine, route, build directory, and variant once. These decisions are fixed for the session.
 2. **Lock**: Acquire the build lock and hold it for the entire session.
 3. **Launch**: Start `latexmk -pvc` as a subprocess against the planned build directory.
-4. **Poll loop**: Monitor the subprocess for rebuild completions by tracking PDF modification times. After each successful rebuild, materialize the updated PDF to the fixed destination. Watch mode leaves `latexmk` attached to the session's stdout/stderr so backend failures remain visible and no unread subprocess pipes can deadlock the watcher.
+4. **Poll loop**: Monitor the subprocess for rebuild completions by tracking PDF modification times. After each successful rebuild, materialize the updated PDF to the fixed destination. `latexmk` remains attached to the session's stdout/stderr, so backend failures remain visible and no unread subprocess pipes can deadlock the watcher.
 5. **Teardown**: On SIGINT or SIGTERM, terminate the subprocess, release the lock, and exit cleanly.
 
 ### Key Properties
 
-- **Fixed decisions**: Config, route, and engine are resolved once. Changes require restarting the session.
+- **Fixed decisions**: Config, route, and engine are resolved once. To apply a change to any of them, restart the session.
 - **Continuous lock**: The lock is held for the full session, preventing concurrent one-shot builds of the same source.
-- **Safe materialization**: Partial materializations from interrupted rebuild cycles never overwrite a previously successful output.
+- **Safe materialization**: When a rebuild cycle is interrupted, the previous successful output is never overwritten by a partial materialization.
 - **No cleanup on signal**: The build directory is preserved on teardown for inspection.
 
 ### Incompatibilities
@@ -135,7 +135,7 @@ Watch mode wraps `latexmk -pvc` in an application-level session.
 
 ## Variants
 
-Variants are named build profiles that inject TeX preamble content before compilation and may also override engine selection, output naming, and routed destination.
+Variants are named build profiles that inject TeX preamble content before compilation and can also override engine selection, output naming, and routed destination.
 
 ### Definition
 
@@ -147,10 +147,10 @@ payload = "\\def\\ShowReviewMarkup{}"
 filename_suffix = "_review"
 ```
 
-Ktisma accepts two variant forms:
+A variant can be declared in two forms:
 
 - String form: the value is a TeX preamble payload.
-- Table form: `payload`, `engine`, `output`, and `filename_suffix` keys customize the build.
+- Table form: the build can be customized by the keys `payload`, `engine`, `output`, and `filename_suffix`.
 
 ### Name Validation
 
@@ -166,30 +166,30 @@ Each variant:
 
 - Uses its own build directory: `<source-dir>/.ktisma_build/<stem>-<variant>/`
 - Produces its own output filename using the [filename suffix template](configuration.md#filename-suffix-templates) `[routing].variant_filename_suffix` unless overridden
-- May override the routed destination with `variants.<name>.output`
+- Can override the routed destination with `variants.<name>.output`
 - Shares the same base build pipeline as the non-variant document
 
 ### Building Variants
 
-Build a single variant:
+To build a single variant, run:
 
 ```bash
 ktisma build exercises.tex --variant corrected
 ```
 
-Build all configured variants:
+To build all configured variants, run:
 
 ```bash
 ktisma variants exercises.tex
 ```
 
-Build the default output and all configured variants together:
+To build the default output and all configured variants together, run:
 
 ```bash
 ktisma variants exercises.tex --include-default
 ```
 
-An explicit payload can be provided without a config entry:
+To provide an explicit payload without a config entry, run:
 
 ```bash
 ktisma build exercises.tex --variant custom --variant-payload "\\def\\ShowReviewMarkup{}"
@@ -201,21 +201,21 @@ After successful compilation, the PDF is copied from the build directory to its 
 
 ### Atomic Writes
 
-The materializer writes to a temporary file (`.tmp` suffix) first, then atomically renames it to the final path. This prevents partial writes from corrupting the output if the process is interrupted.
+The PDF is first written to a temporary file (`.tmp` suffix), which is then atomically renamed to the final path. If the process is interrupted, the output therefore cannot be corrupted by a partial write.
 
 ### Safety Guarantees
 
 - Parent directories are created automatically.
 - If the source PDF does not exist after compilation, the build is reported as failed.
-- Materialization failure after a successful compile emits an error diagnostic but never destroys the build directory (the intermediate PDF is preserved).
+- When materialization fails after a successful compile, an error diagnostic is emitted, and the build directory is kept with the intermediate PDF.
 
 ## Prerequisite Checking
 
-Before invoking `latexmk`, the build pipeline performs a fast prerequisite check:
+Before the compilation, a fast check covers two prerequisites:
 
-1. Verify `latexmk` is on `PATH`.
-2. Verify the selected engine is on `PATH`.
+1. `latexmk` must be on `PATH`.
+2. The selected engine must be on `PATH`.
 
-If either is missing, the build fails with exit code 3 (prerequisite failure) and a diagnostic explaining what is missing.
+If either is missing, the build fails with exit code 3 (prerequisite failure) and a diagnostic that names the missing prerequisite.
 
-For a comprehensive check, use `ktisma doctor`.
+For a comprehensive check, use the command `ktisma doctor`.

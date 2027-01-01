@@ -1,12 +1,12 @@
 # Editor Integration
 
-Ktisma is designed to be called directly from editor build recipes. The canonical CLI is the source of truth -- editor adapters wrap it rather than reimplementing build logic.
+Ktisma is designed to be called directly from editor build recipes. The canonical CLI is the source of truth -- it is wrapped by the editor adapters, which do not reimplement the build logic.
 
 ## VS Code with LaTeX Workshop
 
 ### Recommended Configuration
 
-Add the following to the workspace `.vscode/settings.json`:
+To build with ktisma from LaTeX Workshop, add the following to the workspace `.vscode/settings.json`:
 
 ```jsonc
 {
@@ -34,13 +34,13 @@ Add the following to the workspace `.vscode/settings.json`:
 Key points:
 
 - The recipe calls ktisma directly rather than wrapping `latexmk` in `bash -c`.
-- `autoClean` is set to `"never"` because ktisma manages cleanup through its own policies.
-- Use the placeholder that expands to the resolved root document including its `.tex` extension. In LaTeX Workshop that is typically `%DOC_EXT%`.
-- Add `--root %WORKSPACE_FOLDER%` only when pinning the workspace root explicitly in the editor recipe, instead of relying on ktisma's config discovery.
+- `autoClean` is set to `"never"` because cleanup is managed by ktisma through its own policies.
+- The source must be given by the placeholder that expands to the resolved root document including its `.tex` extension. In LaTeX Workshop, that placeholder is typically `%DOC_EXT%`.
+- By default, the workspace root is found through ktisma's config discovery. To pin it explicitly in the editor recipe instead, add `--root %WORKSPACE_FOLDER%`.
 
 ### Viewing a Renamed Output
 
-The PDF viewer of LaTeX Workshop, and its SyncTeX navigation, look for `<stem>.pdf` and `<stem>.synctex.gz` under the root file's stem. When routing writes the published PDF under another name or in another directory, point the viewer at the build directory, where both files keep the stem, and keep that directory after a successful build:
+The PDF viewer of LaTeX Workshop, and its SyncTeX navigation, look for `<stem>.pdf` and `<stem>.synctex.gz` under the root file's stem. When the published PDF is routed to another name or another directory, point the viewer at the build directory, where both files keep the stem, and keep that directory after a successful build:
 
 ```jsonc
 {
@@ -53,11 +53,11 @@ The PDF viewer of LaTeX Workshop, and its SyncTeX navigation, look for `<stem>.p
 cleanup = "never"
 ```
 
-The routed PDF remains the copy to distribute; the build-directory copy is the one the editor displays and synchronizes with the source.
+The routed PDF remains the copy to distribute; the copy displayed by the editor, and synchronized with the source, is the one in the build directory.
 
 ### Generating the Configuration
 
-Ktisma can generate the LaTeX Workshop configuration snippet programmatically:
+The LaTeX Workshop configuration snippet can be generated programmatically:
 
 ```python
 from ktisma.adapters.vscode import format_latex_workshop_snippet
@@ -73,16 +73,16 @@ print(format_latex_workshop_snippet("/absolute/path/to/ktisma/bin/ktisma"))
 
 ### Workspace Root from an Editor
 
-When ktisma is invoked from an editor, the editor can fix the workspace root with the `--root` option, or with the `KTISMA_ROOT` environment variable that the wrapper of `ktisma init` exports. The option takes precedence over the variable, and the variable over the search for `ktisma.toml` at the places of each folder (see [Configuration: Workspace Root Resolution](configuration.md#workspace-root-resolution)). A source in a boundary folder below the root that the wrapper exports stops with the diagnostic `crossed-boundary`. The editor recipe of such a project passes the boundary folder as the option `--root`.
+When ktisma is invoked from an editor, the workspace root can be fixed with the option `--root`, or with the environment variable `KTISMA_ROOT`, which is exported by the wrapper of `ktisma init`. The option takes precedence over the variable, and the variable over the search for `ktisma.toml` at the places of each folder (see [Configuration: Workspace Root Resolution](configuration.md#workspace-root-resolution)). When a source lies in a boundary folder below the root exported by the wrapper, the build stops with the diagnostic `crossed-boundary`. To build such a source, the boundary folder must be given by the option `--root` in the editor recipe.
 
 ## Other Editors
 
-Any editor that supports running external build commands can use ktisma. The integration pattern is the same:
+Ktisma can be used from any editor that supports running external build commands. The integration pattern is the same for every editor:
 
 1. Configure the editor to run `python3 /path/to/ktisma/bin/ktisma build <source.tex>
    [--root <root>]`.
-2. Disable the editor's own cleanup if ktisma manages it.
-3. Optionally use `--format json` for machine-readable output that the editor can parse.
+2. If cleanup is managed by ktisma, disable that of the editor.
+3. Optionally, to obtain machine-readable output for the editor, pass `--format json`.
 
 ### Vim/Neovim
 
@@ -102,7 +102,7 @@ Example `compile-command` integration:
 
 ## Transitional `.latexmkrc` Generation
 
-For workspaces migrating from standalone `latexmk` configurations, ktisma can generate minimal `.latexmkrc` shims:
+For workspaces migrating from standalone `latexmk` configurations, minimal `.latexmkrc` shims can be generated:
 
 ```python
 from ktisma.adapters.latexmkrc import write_latexmkrc
@@ -110,7 +110,7 @@ from ktisma.adapters.latexmkrc import write_latexmkrc
 write_latexmkrc(workspace_root=Path("."), stem="main")
 ```
 
-The generated file configures `latexmk` to use the same build directory layout as ktisma and includes a comment indicating it should be removed after migration is complete.
+In the generated file, `latexmk` is configured to use the same build directory layout as ktisma, and a comment indicates that the file should be removed after migration is complete.
 
 The adapter is optional and does not affect the core build path.
 
@@ -122,7 +122,7 @@ The adapter is optional and does not affect the core build path.
 git submodule add https://github.com/esther-poniatowski/ktisma.git vendor/ktisma
 ```
 
-Then reference `vendor/ktisma/bin/ktisma` in the editor configuration.
+Then, in the editor configuration, reference `vendor/ktisma/bin/ktisma`.
 
 ### Symlink
 
@@ -141,6 +141,6 @@ If ktisma is installed globally or in a known location, reference it directly:
 
 ## Diagnostics in Editors
 
-Ktisma writes diagnostics to stderr in human-readable format by default. With `--format json`, it writes structured output to stdout that editors can parse for integration with problem matchers or diagnostic panels.
+By default, diagnostics are written to stderr in human-readable format. With `--format json`, structured output is written to stdout instead. This output can be parsed by editors for integration with problem matchers or diagnostic panels.
 
 The JSON output includes diagnostic records with `level`, `code`, and `message` fields that map naturally to editor diagnostic severities.
