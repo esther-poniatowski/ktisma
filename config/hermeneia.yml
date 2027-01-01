@@ -1,0 +1,10 @@
+# configuration of the prose linter Hermeneia
+# fields documented in the configuration guide of hermeneia
+
+rules:
+  overrides:
+    # names known to the readers of the tool repositories without their full form
+    terminology.acronym_burden:
+      options:
+        ignore_acronym_tokens:
+          add: [YAML, UTF, SARIF, ADR]
