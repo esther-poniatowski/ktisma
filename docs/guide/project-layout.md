@@ -79,7 +79,7 @@ With this key set to `true`:
 | `presentations-tex/research-overview/main.tex` | `presentations-pdfs/research-overview.pdf` |
 | `presentations-tex/project-update/main.tex` | `presentations-pdfs/project-update.pdf` |
 
-An output name is collapsed when the source filename matches one of the configured entrypoint names (`main` and `index` by default). These names can be customized through the key `entrypoint_names`:
+An output name is collapsed when the source lies in a subdirectory of the `-tex` directory and its filename matches one of the configured entrypoint names (`main` and `index` by default). These names can be customized through the key `entrypoint_names`:
 
 ```toml
 [routing]

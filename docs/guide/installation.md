@@ -11,7 +11,7 @@
 - **A TeX distribution** (TeX Live, MacTeX, MiKTeX) with the engine in use (`pdflatex`, `lualatex`, or `xelatex`).
 - **latexmk** on the `PATH`. It is included in most TeX distributions.
 
-Verify all prerequisites at once with [`ktisma doctor`](../cli-reference.md#doctor) after installation.
+After installation, verify latexmk, the default engines and the Python version with the command [`ktisma doctor`](cli-reference.md#doctor).
 
 ## As a Git Submodule (Recommended)
 
@@ -45,7 +45,7 @@ This single line is a complete, valid configuration. The other settings take the
 - **Cleanup**: build artifacts removed after successful PDF output
 - **SyncTeX**: enabled (for PDF-to-source navigation in editors)
 
-See the [Configuration Reference](../configuration.md) for the full schema.
+See the [Configuration Reference](configuration.md) for the full schema.
 
 ## Updating `.gitignore`
 
@@ -69,11 +69,14 @@ Run the prerequisite checker to confirm the installation:
 python3 vendor/ktisma/bin/ktisma doctor
 ```
 
-Expected output:
+Expected output, with the paths and versions of the local installation:
 
 ```text
-  [ok] latexmk: latexmk 4.x
-  [ok] pdflatex: pdfTeX 3.x
+  [ok] latexmk: latexmk found at /path/to/latexmk (Latexmk, ... Version 4.x)
+  [ok] python: Python 3.12 meets minimum requirement (3.12+).
+  [ok] toml: TOML parsing available via tomllib.
+  [ok] lualatex: lualatex found at /path/to/lualatex (This is LuaHBTeX, ...)
+  [ok] pdflatex: pdflatex found at /path/to/pdflatex (pdfTeX 3.x ...)
 ```
 
 ## Next Steps
@@ -81,4 +84,4 @@ Expected output:
 - [Project Layout](project-layout.md) — `-tex`/`-pdfs` directory conventions and entrypoint collapse.
 - [Migration](migration.md) — Replacing an existing `.latexmkrc` and helper scripts.
 - [Recipes](recipes.md) — Concrete `ktisma.toml` examples for common scenarios.
-- [Configuration Reference](../configuration.md) — Full schema documentation.
+- [Configuration Reference](configuration.md) — Full schema documentation.

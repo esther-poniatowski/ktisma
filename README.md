@@ -41,11 +41,11 @@ LaTeX projects in shared workspaces (teaching, research groups) accumulate per-e
 - [x] **Build**: Compile LaTeX documents with automatic engine detection and routing.
 - [x] **Build-log checks**: Require reported PDF output and a zero baseline for errors, font substitutions, and bad boxes while reporting document measurement channels.
 - [x] **Inspect**: Preview engine selection and output routing without compiling.
-- [x] **Clean**: Remove build artifacts for a source file or directory.
+- [x] **Clean**: Remove the build directories of a source file, or one build directory.
 - [x] **Doctor**: Verify prerequisites (latexmk, engines) in one command.
 - [x] **Batch**: Build all entrypoint `.tex` files in a directory tree.
-- [x] **Variants**: Build configured variants (e.g., review markup) alongside the default output.
-- [x] **Layered configuration**: Workspace, project, and per-file `ktisma.toml` overlays with deterministic merge semantics, each found at the places searched by [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). The [schemas of the format](src/ktisma/schemas/), `ktisma:configuration@1` and `ktisma:configuration@2`, are published through the registry `specs/schema-registry.yml`, so that a consumer can materialize them with Kleisis and validate its files against them.
+- [x] **Variants**: Build configured variants (e.g., review markup), with or without the default output.
+- [x] **Layered configuration**: A workspace-root `ktisma.toml` and per-folder overlays with deterministic merge semantics, each found at the places searched by [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). The [schemas of the format](src/ktisma/schemas/), `ktisma:configuration@1` and `ktisma:configuration@2`, are published through the registry `specs/schema-registry.yml`, so that a consumer can materialize them with Kleisis and validate its files against them.
 - [x] **Editor integration**: VS Code / LaTeX Workshop recipes, latexmkrc migration.
 
 ---
@@ -93,7 +93,7 @@ python3 vendor/ktisma/bin/ktisma build slides-tex/week1.tex
 
 ## Contributing
 
-Open a pull request or issue against the plan documents first when changing the public contract. For implementation work, follow [docs/design-principles.md](docs/internals/design-principles.md).
+Open a pull request or issue against the plan documents first when changing the public contract. For implementation work, follow [docs/internals/design-principles.md](docs/internals/design-principles.md).
 
 ---
 

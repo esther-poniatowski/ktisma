@@ -1,6 +1,6 @@
 # Usage
 
-Ktisma builds LaTeX documents through a single CLI that handles engine detection, output routing, build directories, and cleanup. The workspace root and its configuration files can be located through three options, `--root`, `--config` and `--config-for`, accepted by every command except `check-log` ([Location Options](cli-reference.md#location-options)). Without these options or the `KTISMA_ROOT` environment variable, the workspace root is looked up among the ancestor folders of the source ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
+Ktisma builds LaTeX documents through a single CLI that handles engine detection, output routing, build directories, and cleanup. The workspace root and its configuration files can be located through three options, `--root`, `--config` and `--config-for`, accepted by every command except `check-log` ([Location Options](cli-reference.md#location-options)). Without the option `--root` or the environment variable `KTISMA_ROOT`, the workspace root is looked up among the ancestor folders of the source ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
 
 Ktisma requires Python 3.12 or later.
 
@@ -17,7 +17,7 @@ ktisma build slides-tex/week1.tex
 On success, the path to the produced PDF is printed:
 
 ```text
-slides-pdfs/week1.pdf
+/path/to/project/slides-pdfs/week1.pdf
 ```
 
 ## Inspecting Decisions Before Building
@@ -36,11 +36,11 @@ For machine-readable output, pass the option `--format json` to either subcomman
 
 ## Cleaning Build Artifacts
 
-Remove intermediate build files for a source file or an entire directory:
+Remove the build directories of a source file, or one build directory:
 
 ```sh
 ktisma clean slides-tex/week1.tex
-ktisma clean slides-tex/
+ktisma clean slides-tex/.ktisma_build/week1/
 ```
 
 ## Building Multiple Documents
@@ -55,7 +55,7 @@ An entrypoint file declares a document class and holds `\begin{document}`, or be
 
 ## Building Variants
 
-Compile configured variants (e.g., review markup) alongside the default output:
+Compile all configured variants (e.g., review markup) of a source file. To build the default output in the same run, add the option `--include-default`:
 
 ```sh
 ktisma variants slides-tex/week1.tex
@@ -65,17 +65,20 @@ The variants must be defined in the `[variants]` table of `ktisma.toml`. The LaT
 
 ## Verifying Prerequisites
 
-Confirm that all required tools (latexmk, engines) are installed:
+Confirm that latexmk and the default engines are installed:
 
 ```sh
 ktisma doctor
 ```
 
-Expected output:
+Expected output, with the paths and versions of the local installation:
 
 ```text
-  [ok] latexmk: latexmk 4.x
-  [ok] pdflatex: pdfTeX 3.x
+  [ok] latexmk: latexmk found at /path/to/latexmk (Latexmk, ... Version 4.x)
+  [ok] python: Python 3.12 meets minimum requirement (3.12+).
+  [ok] toml: TOML parsing available via tomllib.
+  [ok] lualatex: lualatex found at /path/to/lualatex (This is LuaHBTeX, ...)
+  [ok] pdflatex: pdflatex found at /path/to/pdflatex (pdfTeX 3.x ...)
 ```
 
 ## Initializing a Workspace
@@ -102,9 +105,8 @@ A ready-to-use LaTeX Workshop configuration is printed by the command `ktisma in
 "latex-workshop.latex.tools": [
   {
     "name": "ktisma",
-    "command": "python3",
+    "command": "%WORKSPACE_FOLDER%/scripts/ktisma",
     "args": [
-      "%WORKSPACE_FOLDER%/scripts/ktisma",
       "build",
       "%DOC_EXT%"
     ]
