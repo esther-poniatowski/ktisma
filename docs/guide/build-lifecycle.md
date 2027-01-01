@@ -9,19 +9,20 @@ A `ktisma build` invocation follows these steps in order:
 1. **Resolve workspace and source context**: Determine workspace root, source file, and source directory.
 2. **Load and merge configuration**: Collect config layers (built-in defaults, workspace config, overlay configs, magic comments, CLI flags) and merge them with deterministic precedence.
 3. **Read source inputs**: Extract preamble text and magic comments from the source file.
-4. **Detect engine**: Select the LaTeX engine based on magic comments, preamble markers, and config defaults.
-5. **Resolve route**: Determine the output PDF destination from overrides, route rules, suffix conventions, or fallback.
-6. **Resolve variant**: If a variant was requested, validate and resolve it.
+4. **Resolve variant**: If a variant was requested, validate and resolve it.
+5. **Detect engine**: Select the LaTeX engine based on the option `--engine`, the variant, magic comments, preamble markers, and config defaults.
+6. **Resolve route**: Determine the output PDF destination from overrides, route rules, suffix conventions, or fallback.
 7. **Plan build directory**: Compute the build directory path, expected PDF path, and lock file path.
-8. **Check prerequisites**: Verify `latexmk` and the selected engine are available.
-9. **Acquire lock**: Obtain an exclusive build lock for the build directory.
-10. **Compile**: Invoke `latexmk` in the planned build directory.
-11. **Materialize output**: Copy the compiled PDF to its final destination (atomic write).
-12. **Apply cleanup policy**: Remove the build directory based on the configured policy.
-13. **Release lock**: Release the build lock.
-14. **Return result**: Return a `BuildResult` with exit code, decisions, produced paths, and diagnostics.
+8. **Verify TeX dependencies**: If managed TeX dependencies are declared, verify the installed ones.
+9. **Check prerequisites**: Verify `latexmk` and the selected engine are available.
+10. **Acquire lock**: Obtain an exclusive build lock for the build directory.
+11. **Compile**: Invoke `latexmk` in the planned build directory.
+12. **Materialize output**: Copy the compiled PDF to its final destination (atomic write).
+13. **Apply cleanup policy**: Remove the build directory based on the configured policy.
+14. **Release lock**: Release the build lock.
+15. **Return result**: Return a `BuildResult` with exit code, decisions, produced paths, and diagnostics.
 
-To obtain the plan without any side effect, pass the option `--dry-run`: the pipeline then stops after step 7 and returns the plan.
+To obtain the plan without any side effect, pass the option `--dry-run`: the pipeline then stops after step 8 and returns the plan.
 
 ## Build Directories
 
@@ -51,13 +52,13 @@ The expected PDF is always `<build-dir>/<source-stem>.pdf`, matching `latexmk`'s
 
 ## Lock Semantics
 
-Without locks, intermediate artifacts could be corrupted by concurrent builds of the same source file.
+Without locks, intermediate artifacts could be corrupted by concurrent builds of the same source file and variant.
 
 ### Lock File
 
 - Path: `<build-dir>/.ktisma.lock`
 - Creation: exclusive (`O_CREAT | O_EXCL`) to prevent races
-- Contents: JSON with `hostname`, `pid`, `source`, `mode`, `created` (ISO timestamp)
+- Contents: JSON with `hostname`, `pid`, `source`, `mode`, `created` (Unix timestamp, in seconds)
 
 ### Acquisition
 
@@ -67,7 +68,7 @@ Without locks, intermediate artifacts could be corrupted by concurrent builds of
 
 ### Stale Lock Recovery
 
-A lock is considered stale only when **both** conditions are met:
+A lock that names its owner is considered stale only when **both** conditions are met:
 
 1. The lock was created on the **same hostname** as the current process.
 2. The owning **PID no longer exists**.
@@ -82,7 +83,7 @@ If the lock is from a different host, or the PID is still alive, the lock is con
 
 ### Release
 
-To release the lock, its file is removed. To ensure this removal even on exceptions, release is always attempted in a `finally` block.
+To release the lock, its file is removed. To ensure this removal even on exceptions, release is attempted in a `finally` block that covers the compilation and the steps after it.
 
 ## Cleanup Policies
 
@@ -117,20 +118,20 @@ Watch mode wraps `latexmk -pvc` in an application-level session.
 1. **Startup**: Resolve config, engine, route, build directory, and variant once. These decisions are fixed for the session.
 2. **Lock**: Acquire the build lock and hold it for the entire session.
 3. **Launch**: Start `latexmk -pvc` as a subprocess against the planned build directory.
-4. **Poll loop**: Monitor the subprocess for rebuild completions by tracking PDF modification times. After each successful rebuild, materialize the updated PDF to the fixed destination. `latexmk` remains attached to the session's stdout/stderr, so backend failures remain visible and no unread subprocess pipes can deadlock the watcher.
+4. **Poll loop**: Monitor the subprocess for rebuild completions by tracking PDF modification times. After each update of the PDF, materialize it to the fixed destination. `latexmk` remains attached to the session's stdout/stderr, so backend failures remain visible and no unread subprocess pipes can deadlock the watcher.
 5. **Teardown**: On SIGINT or SIGTERM, terminate the subprocess, release the lock, and exit cleanly.
 
 ### Key Properties
 
 - **Fixed decisions**: Config, route, and engine are resolved once. To apply a change to any of them, restart the session.
-- **Continuous lock**: The lock is held for the full session, preventing concurrent one-shot builds of the same source.
+- **Continuous lock**: The lock is held for the full session, preventing concurrent one-shot builds of the same source and variant.
 - **Safe materialization**: When a rebuild cycle is interrupted, the previous successful output is never overwritten by a partial materialization.
 - **No cleanup on signal**: The build directory is preserved on teardown for inspection.
 
 ### Incompatibilities
 
 - `batch --watch` is explicitly rejected in v1.
-- A one-shot build against the same source during a watch session fails with lock contention.
+- A one-shot build of the same source and variant during a watch session fails with lock contention.
 - Config hot-reload is not supported.
 
 ## Variants
@@ -139,7 +140,7 @@ Variants are named build profiles that inject TeX preamble content before compil
 
 ### Definition
 
-Variants are defined in `ktisma.toml`:
+Variants can be defined in `ktisma.toml`:
 
 ```toml
 [variants.review]

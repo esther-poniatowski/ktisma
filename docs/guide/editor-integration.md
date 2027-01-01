@@ -1,6 +1,6 @@
 # Editor Integration
 
-Ktisma is designed to be called directly from editor build recipes. The canonical CLI is the source of truth -- it is wrapped by the editor adapters, which do not reimplement the build logic.
+Ktisma is designed to be called directly from editor build recipes. The canonical CLI is the source of truth -- it is called by the generated editor configuration, which does not reimplement the build logic.
 
 ## VS Code with LaTeX Workshop
 
@@ -110,7 +110,7 @@ from ktisma.adapters.latexmkrc import write_latexmkrc
 write_latexmkrc(workspace_root=Path("."), stem="main")
 ```
 
-In the generated file, `latexmk` is configured to use the same build directory layout as ktisma, and a comment indicates that the file should be removed after migration is complete.
+In the generated file, `latexmk` is configured to use the default build directory of ktisma for the source whose stem is given by the argument `stem`. An existing `.latexmkrc` at the workspace root is overwritten. The generated file should be removed after the migration, as stated in its header comment.
 
 The adapter is optional and does not affect the core build path.
 
@@ -143,4 +143,4 @@ If ktisma is installed globally or in a known location, reference it directly:
 
 By default, diagnostics are written to stderr in human-readable format. With `--format json`, structured output is written to stdout instead. This output can be parsed by editors for integration with problem matchers or diagnostic panels.
 
-The JSON output includes diagnostic records with `level`, `code`, and `message` fields that map naturally to editor diagnostic severities.
+Each diagnostic record of the JSON output holds the fields `level`, `code`, and `message`. The values of `level` (`info`, `warning`, `error`) correspond to the severities of editor diagnostics.

@@ -1,6 +1,6 @@
 # Routing
 
-The destination of the compiled PDF after a successful build is determined by routing. A destination is guaranteed for every build by a multi-step resolution chain, whose final step always succeeds.
+The destination of the compiled PDF after a successful build is determined by routing. For every successful build, a destination is guaranteed by a multi-step resolution chain, whose final step always succeeds.
 
 ## Resolution Chain
 
@@ -8,13 +8,14 @@ Routing precedence, highest first:
 
 1. **CLI exact output override** (`--output`)
 2. **CLI output directory override** (`--output-dir`)
-3. **Magic-comment output override** (`% !ktisma output = ...`)
-4. **Custom route resolvers**
-5. **Explicit config route rules** (`[routes]`)
-6. **Suffix convention** (`-tex/` to `-pdfs/`)
-7. **Safe fallback** (beside the source file)
+3. **Variant output override** (`variants.<name>.output`)
+4. **Magic-comment output override** (`% !ktisma output = ...`)
+5. **Custom route resolvers**
+6. **Explicit config route rules** (`[routes]`)
+7. **Suffix convention** (`-tex/` to `-pdfs/`)
+8. **Safe fallback** (beside the source file)
 
-The first step that produces a match is used. Step 7 always resolves, so no PDF can be stranded by a routing mismatch.
+The first step that produces a match is used. Step 8 always resolves, so no PDF can be stranded by a routing mismatch.
 
 ## CLI Overrides
 
@@ -38,7 +39,7 @@ ktisma build paper.tex --output-dir ~/Desktop/
 % !ktisma output = ../output/
 ```
 
-The path resolves relative to the source file's directory. A trailing `/` indicates the path is a directory and the source basename is preserved.
+The path resolves relative to the source file's directory. When the path ends with `/` or has no file extension, it designates a directory, and the source basename is preserved.
 
 ## Placeholders in Output Paths
 
@@ -77,11 +78,11 @@ Route rules are defined in the `[routes]` section of `ktisma.toml`:
 "thesis/main.tex" = "~/Documents/thesis-builds/"
 ```
 
-Patterns use glob syntax and match against the source file's path relative to the workspace root.
+Patterns are written in glob syntax and matched against the path of the source file relative to the workspace root. A `*` also matches `/`, so `drafts/*.tex` also matches `drafts/sub/b.tex`.
 
 ### Specificity Scoring
 
-When multiple route rules match the same source file within a single config layer, one rule is chosen by specificity scoring:
+When multiple route rules match the same source file, one rule is chosen by specificity scoring:
 
 1. **Exact file matches** beat glob matches.
 2. **More literal path segments** beat fewer.
@@ -91,8 +92,8 @@ When multiple route rules match the same source file within a single config laye
 
 ### Route Target Resolution
 
-- Targets ending in `/` are treated as directories: the source basename (with `.pdf` extension) is placed inside.
-- Targets with a file extension are treated as explicit file paths.
+- Targets that end in `/`, or that have no file extension, are treated as directories: the source basename (with `.pdf` extension) is placed inside, below the subdirectories matched by the wildcard part of the pattern.
+- Other targets are treated as explicit file paths.
 - `~` is expanded before resolution.
 - Relative targets resolve against the workspace root, in an overlay as in the workspace-root file (see [Path Resolution](configuration.md#path-resolution)).
 
@@ -110,7 +111,7 @@ This convention applies when:
 - The source directory name ends with the configured `source_suffix` (default: `-tex`)
 - No explicit route rule or override matched
 
-Both the source basename and the relative path beneath the source root are preserved by the suffix convention. Missing `*-pdfs/` siblings are created automatically when the output is materialized.
+By default, both the source basename and the relative path beneath the source directory are preserved by the suffix convention. Missing `*-pdfs/` siblings are created automatically when the output is materialized.
 
 If multiple nested directories match the configured `source_suffix`, the nearest match is used, and the ignored outer matches are described in a warning diagnostic.
 
@@ -142,9 +143,9 @@ With this configuration:
 | `slides-tex/deck/main.tex` | `slides-pdfs/deck.pdf` |
 | `slides-tex/deck/appendix.tex` | `slides-pdfs/deck/appendix.pdf` |
 
-Collapse only applies to files whose stem matches one of the `entrypoint_names`. For other files, the full relative path is preserved.
+Collapse applies only under the suffix convention, to files in a subdirectory of the source directory whose stem matches one of the `entrypoint_names`. For other files, the full relative path is preserved.
 
-A file is also selected for [`ktisma batch`](cli-reference.md#batch) when its stem is listed in the key `entrypoint_names`, whether or not `collapse_entrypoint_names` is enabled. Therefore, when the collapse is enabled, the route of each file that bears a name added for `batch` is also collapsed.
+A file is also selected for [`ktisma batch`](cli-reference.md#batch) when its stem is listed in the key `entrypoint_names`, whether or not `collapse_entrypoint_names` is enabled. Therefore, when the collapse is enabled, the route of each such file that bears a name added for `batch` is also collapsed.
 
 ## Safe Fallback
 
@@ -197,8 +198,8 @@ For machine-readable output, add `--format json`:
 ```json
 {
   "source": "slides-tex/week1.tex",
-  "destination": "slides-pdfs/week1.pdf",
-  "matched_rule": "lectures-tex/**",
+  "destination": "/path/to/project/slides-pdfs/week1.pdf",
+  "matched_rule": "suffix convention (-tex -> -pdfs)",
   "fallback": false,
   "diagnostics": []
 }

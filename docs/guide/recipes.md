@@ -34,7 +34,7 @@ collapse_entrypoint_names = true
 | `presentations-tex/intro-lecture/main.tex` | `presentations-pdfs/intro-lecture.pdf` |
 | `presentations-tex/final-review/main.tex` | `presentations-pdfs/final-review.pdf` |
 
-Files that are not named `main` or `index` are unaffected — they keep their original basename.
+Files that are not named `main` or `index` are unaffected — they keep their original basename. The collapse applies only under the suffix convention, to files in a subdirectory of the source directory.
 
 See [Routing: Entrypoint Collapse](routing.md#entrypoint-collapse).
 
@@ -69,11 +69,11 @@ python3 vendor/ktisma/bin/ktisma build exercises-tex/algebra.tex --variant revie
 python3 vendor/ktisma/bin/ktisma variants exercises-tex/algebra.tex --include-default
 ```
 
-To avoid interference, each variant is built in its own isolated directory (`.ktisma_build/review/`). See [Build Lifecycle: Variants](build-lifecycle.md#variants).
+To avoid interference, each variant is built in its own isolated directory (`.ktisma_build/algebra-review/`). See [Build Lifecycle: Variants](build-lifecycle.md#variants).
 
 ## LuaLaTeX by Default
 
-**Use case**: the workspace primarily uses `fontspec`, `unicode-math`, or other packages that require a modern engine.
+**Use case**: most documents of the workspace must be compiled with LuaLaTeX, including those without any engine marker.
 
 ```toml
 _schema = "ktisma:configuration@1"
@@ -82,7 +82,7 @@ _schema = "ktisma:configuration@1"
 default = "lualatex"
 ```
 
-The engine of each source is still auto-detected from its preamble — only files without a definitive engine marker are affected by this setting. See [Engine Detection](engine-detection.md).
+The engine of each source is still auto-detected from its preamble — this setting applies only to files without any engine marker, or with conflicting definitive markers. For files with ambiguous markers only, such as `fontspec`, the engine is set by `[engines].modern_default`. See [Engine Detection](engine-detection.md).
 
 ## Explicit Route Rules
 
@@ -99,7 +99,7 @@ _schema = "ktisma:configuration@1"
 
 Route patterns are matched against the source path relative to the workspace root. The most specific matching rule is applied. See [Routing: Explicit Route Rules](routing.md#explicit-route-rules) for specificity scoring.
 
-A target ending with `/` is treated as a directory — the PDF keeps its original filename. A target with a file extension is treated as the exact output path.
+A target ending with `/` is treated as a directory — the PDF keeps its original filename, below the subdirectories matched by the wildcard part of the pattern. A target with a file extension is treated as the exact output path.
 
 ## Per-Subdirectory Engine Override
 

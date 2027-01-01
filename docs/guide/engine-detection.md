@@ -6,10 +6,12 @@ The correct LaTeX engine of each source file is selected automatically from magi
 
 Engine detection follows a strict precedence chain. The engine is given by the first step that produces a definitive result:
 
-1. **Magic comment**: Honor `% !TeX program = <engine>` if present in the source file.
+1. **Magic comment**: Honor `% !TeX program = <engine>` if present before `\begin{document}`.
 2. **Definitive preamble markers**: Scan the main-file preamble (up to `\begin{document}`) for engine-specific commands.
 3. **Ambiguous preamble markers**: If only ambiguous "modern engine required" markers are found, select `[engines].modern_default` (default: `lualatex`) and emit a diagnostic. If `strict_detection = true`, fail with an error instead.
 4. **Config default**: If no markers are found, use `[engines].default` (default: `pdflatex`).
+
+When definitive markers of several engines are found, the engine is also given by `[engines].default`, and the warning `conflicting-engine-markers` is emitted.
 
 ### CLI Override
 
@@ -28,7 +30,7 @@ These inputs are packaged into a `SourceInputs` object. This typed object and th
 
 ### Definitive XeLaTeX Markers
 
-XeLaTeX is conclusively required by a document that contains one of these markers:
+XeLaTeX is selected for a document whose preamble contains one of these markers and no definitive marker of another engine:
 
 | Pattern | Description |
 | --- | --- |
@@ -38,7 +40,7 @@ XeLaTeX is conclusively required by a document that contains one of these marker
 
 ### Definitive LuaLaTeX Markers
 
-LuaLaTeX is conclusively required by a document that contains one of these markers:
+LuaLaTeX is selected for a document whose preamble contains one of these markers and no definitive marker of another engine:
 
 | Pattern | Description |
 | --- | --- |
@@ -67,7 +69,7 @@ When only ambiguous markers are found:
 
 ## Engine Normalization
 
-Engine names are normalized to canonical forms:
+Engine names given by a magic comment are normalized to canonical forms:
 
 | Input | Normalized |
 | --- | --- |
@@ -78,7 +80,7 @@ Engine names are normalized to canonical forms:
 
 ## Custom Engine Rules
 
-To supplement detection without modifying the core module, pass a list of `EngineRule` objects to the detection function, as the optional parameter `custom_rules`. Each object contains an engine name and a list of `(regex_pattern, description)` marker tuples. Custom rules are checked after magic comments but before the built-in marker scan.
+To supplement detection without modifying the core module, pass a list of `EngineRule` objects to the detection function, as the optional parameter `custom_rules`. Each object contains an engine name and a list of `(regex_pattern, description)` marker tuples. Custom rules are checked after magic comments, together with the built-in definitive markers. When the two name different engines, the config default is selected with a warning.
 
 ## Limitations
 

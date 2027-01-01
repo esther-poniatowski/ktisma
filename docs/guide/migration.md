@@ -22,7 +22,7 @@ This guide walks through replacing a manual `.latexmkrc` + helper script setup w
 git submodule add https://github.com/esther-poniatowski/ktisma.git vendor/ktisma
 ```
 
-See [Getting Started: Adding ktisma](getting-started.md#adding-ktisma-to-the-project) for alternative installation methods.
+For the prerequisites and the alternative installation methods, see [Installation](installation.md).
 
 ### 2. Create ktisma.toml
 
@@ -159,7 +159,7 @@ from pathlib import Path
 write_latexmkrc(workspace_root=Path("."))
 ```
 
-The resulting `.latexmkrc` uses the same build directory layout as ktisma. Remove this file once the project has fully migrated to calling ktisma directly. See [Editor Integration: Transitional .latexmkrc](editor-integration.md#transitional-latexmkrc-generation).
+In the resulting `.latexmkrc`, the output directory is `.ktisma_build/main`, the default build directory of ktisma for a source named `main.tex`. For another source, pass its name without the extension as the argument `stem`. Remove this file once the project has fully migrated to calling ktisma directly. See [Editor Integration: Transitional .latexmkrc](editor-integration.md#transitional-latexmkrc-generation).
 
 ## Common Migration Scenarios
 
