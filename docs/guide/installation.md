@@ -3,10 +3,10 @@
 ## Prerequisites
 
 - **Python 3.12+**.
-- **The Python package Hodegos**. Hodegos locates the workspace root and the configuration files of Ktisma, as stated in its [specification](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). Hodegos depends on the standard library only. A vendored copy of Ktisma runs with the interpreter `python3`, so Hodegos must be installed for that interpreter:
+- **The Python package Hodegos**, release 0.2 or a later release below 1. Hodegos locates the workspace root and the configuration files of Ktisma, as stated in its [specification](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). Hodegos depends on the standard library only. A vendored copy of Ktisma runs with the interpreter `python3`, so Hodegos must be installed for that interpreter:
 
   ```sh
-  python3 -m pip install "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@00e15bda164c6e539b01ca6a33a12c61a2c00933"
+  python3 -m pip install "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@7f5d100a7c3730471a97274594784495e0deecd6"
   ```
 - **A TeX distribution** (TeX Live, MacTeX, MiKTeX) with the engine in use (`pdflatex`, `lualatex`, or `xelatex`).
 - **latexmk** on the `PATH`. It is included in most TeX distributions.

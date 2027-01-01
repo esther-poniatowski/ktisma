@@ -33,7 +33,7 @@ urls = {homepage = "https://github.com/esther-poniatowski/ktisma"}
 requires-python = ">=3.12"
 
 dependencies = [
-    "hodegos<1",
+    "hodegos>=0.2,<1",
 ]
 
 
