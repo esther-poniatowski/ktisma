@@ -31,145 +31,31 @@ Composition root: supplies the infrastructure to the use-cases.
 
 Each function is the entry point of one command, for the command line and for a Python caller.
 
-<a id="ktisma.adapters.bootstrap.Services"></a>
+<a id="ktisma.adapters.bootstrap.LocationRequest"></a>
 
-### *class* ktisma.adapters.bootstrap.Services(config_loader, source_reader, lock_manager, backend_runner, materializer, probe, workspace_ops, tex_store, tex_source_fetcher, tex_resolver, tex_builders)
+### *class* ktisma.adapters.bootstrap.LocationRequest(root=None, config=None, places=())
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-Wired infrastructure implementations.
+Options of one command that locate its root and its configuration files.
 
-All wiring of concrete infrastructure into application use-cases
-happens here in the composition root.
+`root` holds the value of `--root`, `config` the value of `--config`, and `places`
+the values of `--config-for`, each a folder with the file that configures it. A field left
+at its default leaves the choice to `KTISMA_ROOT` and to the search. Every path is absolute
+or relative to the current folder. Hodegos rejects a request that gives both `config` and
+`places`.
 
-<a id="ktisma.adapters.bootstrap.Services.config_loader"></a>
+<a id="ktisma.adapters.bootstrap.LocationRequest.config"></a>
 
-#### config_loader *: [TomlConfigLoader](infra.md#ktisma.infra.config_loader.TomlConfigLoader)*
+#### config *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
-<a id="ktisma.adapters.bootstrap.Services.source_reader"></a>
+<a id="ktisma.adapters.bootstrap.LocationRequest.places"></a>
 
-#### source_reader *: [FileSourceReader](infra.md#ktisma.infra.source_reader.FileSourceReader)*
+#### places *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)], ...]* *= ()*
 
-<a id="ktisma.adapters.bootstrap.Services.lock_manager"></a>
+<a id="ktisma.adapters.bootstrap.LocationRequest.root"></a>
 
-#### lock_manager *: [FileLockManager](infra.md#ktisma.infra.locks.FileLockManager)*
-
-<a id="ktisma.adapters.bootstrap.Services.backend_runner"></a>
-
-#### backend_runner *: [LatexmkRunner](infra.md#ktisma.infra.latexmk.LatexmkRunner)*
-
-<a id="ktisma.adapters.bootstrap.Services.materializer"></a>
-
-#### materializer *: [FileMaterializer](infra.md#ktisma.infra.materialize.FileMaterializer)*
-
-<a id="ktisma.adapters.bootstrap.Services.probe"></a>
-
-#### probe *: [SystemPrerequisiteProbe](infra.md#ktisma.infra.prerequisites.SystemPrerequisiteProbe)*
-
-<a id="ktisma.adapters.bootstrap.Services.workspace_ops"></a>
-
-#### workspace_ops *: [FileWorkspaceOps](infra.md#ktisma.infra.workspace.FileWorkspaceOps)*
-
-<a id="ktisma.adapters.bootstrap.Services.tex_store"></a>
-
-#### tex_store *: FileTexSnapshotStore*
-
-<a id="ktisma.adapters.bootstrap.Services.tex_source_fetcher"></a>
-
-#### tex_source_fetcher *: GitTexSourceFetcher*
-
-<a id="ktisma.adapters.bootstrap.Services.tex_resolver"></a>
-
-#### tex_resolver *: KpsewhichTexPathResolver*
-
-<a id="ktisma.adapters.bootstrap.Services.tex_builders"></a>
-
-#### tex_builders *: [Mapping](https://docs.python.org/3/library/typing.html#typing.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), TexPackageBuilder]*
-
-<a id="ktisma.adapters.bootstrap.create_services"></a>
-
-### ktisma.adapters.bootstrap.create_services(config=None)
-
-Construct concrete infrastructure implementations.
-
-`config` is the configuration file of the workspace root named by `--config`.
-
-<a id="ktisma.adapters.bootstrap.tex_install"></a>
-
-### ktisma.adapters.bootstrap.tex_install(workspace_root=None, config=None)
-
-Install the declared TeX dependency closure.
-
-<a id="ktisma.adapters.bootstrap.tex_check"></a>
-
-### ktisma.adapters.bootstrap.tex_check(workspace_root=None, config=None)
-
-Validate the selected TeX dependency snapshot.
-
-<a id="ktisma.adapters.bootstrap.tex_inspect"></a>
-
-### ktisma.adapters.bootstrap.tex_inspect(workspace_root=None, config=None)
-
-Inspect the selected TeX dependency snapshot.
-
-<a id="ktisma.adapters.bootstrap.tex_resolve"></a>
-
-### ktisma.adapters.bootstrap.tex_resolve(reference, workspace_root=None, config=None)
-
-Resolve one declared entry point from the selected TeX snapshot.
-
-<a id="ktisma.adapters.bootstrap.build"></a>
-
-### ktisma.adapters.bootstrap.build(source_file, request, workspace_root=None, config=None, post_processor=None, route_resolvers=None, engine_rules=None)
-
-Composition root entry for the build use-case.
-
-<a id="ktisma.adapters.bootstrap.inspect_engine_cmd"></a>
-
-### ktisma.adapters.bootstrap.inspect_engine_cmd(source_file, request, workspace_root=None, config=None, engine_rules=None)
-
-Composition root entry for inspect engine.
-
-<a id="ktisma.adapters.bootstrap.inspect_route_cmd"></a>
-
-### ktisma.adapters.bootstrap.inspect_route_cmd(source_file, request, workspace_root=None, config=None, route_resolvers=None)
-
-Composition root entry for inspect route.
-
-<a id="ktisma.adapters.bootstrap.clean"></a>
-
-### ktisma.adapters.bootstrap.clean(target, workspace_root=None, config=None)
-
-Composition root entry for the clean use-case.
-
-A source target resolves its workspace root as `build` does, so that `clean` reads the same
-configuration layers and removes the build directory that `build` created. A folder target
-resolves its workspace root from that folder, so that `clean` refuses the configured state
-folder of that workspace.
-
-<a id="ktisma.adapters.bootstrap.check_log"></a>
-
-### ktisma.adapters.bootstrap.check_log(source_dir, build_dir_name='.ktisma_build', stem=None, channels=())
-
-Composition root entry for the build-log check use case.
-
-<a id="ktisma.adapters.bootstrap.doctor"></a>
-
-### ktisma.adapters.bootstrap.doctor(workspace_root=None, config=None)
-
-Composition root entry for the doctor use-case.
-
-<a id="ktisma.adapters.bootstrap.batch"></a>
-
-### ktisma.adapters.bootstrap.batch(source_dir, request, workspace_root=None, config=None, post_processor=None, route_resolvers=None, engine_rules=None)
-
-Composition root entry for the batch use-case.
-
-<a id="ktisma.adapters.bootstrap.variants"></a>
-
-### ktisma.adapters.bootstrap.variants(source_file, request, workspace_root=None, config=None, post_processor=None, route_resolvers=None, engine_rules=None)
-
-Composition root entry for the variants use-case.
+#### root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 <a id="module-ktisma.adapters.init"></a>
 

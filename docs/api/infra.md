@@ -2,7 +2,7 @@
 
 # Infrastructure
 
-Infrastructure adapters: config loading, latexmk invocation, file locks, materialization, prerequisite probing, source reading, and workspace ops.
+Infrastructure adapters: config loading, location of the root and its configuration files, latexmk invocation, file locks, materialization, prerequisite probing, source reading, and workspace ops.
 
 <a id="module-ktisma.infra.config_loader"></a>
 
@@ -10,87 +10,34 @@ Infrastructure adapters: config loading, latexmk invocation, file locks, materia
 
 ## Config loader
 
-Configuration files of Ktisma, ktisma.toml, located through Hodegos and loaded as layers.
+Configuration files of Ktisma, read as layers from the stack that the locator returns.
 
-Hodegos resolves the root of a command and the places of ktisma.toml, as its specification states
-([https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md)). The places of a
-folder are ktisma.toml in the folder, the same file in its subfolder .config/, and the same
-file in its subfolder config/. Two places of one folder holding a file is an error. A file kept
-in another folder is named by the option –config. Ktisma stacks one file per folder: the file
-of the root configures the whole workspace, and the file of each folder below it overlays the
-configuration of that folder.
-
-<a id="ktisma.infra.config_loader.TOOL"></a>
-
-### ktisma.infra.config_loader.TOOL *= Tool(name='ktisma', extensions=('toml',), pyproject=False, stacked=True)*
-
-the file ktisma.toml, the variable KTISMA_ROOT, and one
-file stacked per folder, so that the search of the root takes the outermost folder holding one.
-
-* **Type:**
-  Convention of Ktisma for Hodegos
-
-<a id="ktisma.infra.config_loader.CONFIG_FILENAME"></a>
-
-### ktisma.infra.config_loader.CONFIG_FILENAME *= 'ktisma.toml'*
-
-the file of the workspace root and each overlay.
-
-* **Type:**
-  Name of every configuration file of Ktisma
-
-<a id="ktisma.infra.config_loader.discover_configuration"></a>
-
-### ktisma.infra.config_loader.discover_configuration(root=None, config=None, start=None)
-
-Return the root of a command and the configuration file of that root, located by Hodegos.
-
-Args:
-: root: Value of `--root`, absolute or relative to the current folder; `None` to take
-  : the root from `KTISMA_ROOT` or from the search.
-  <br/>
-  config: Value of `--config`, absolute or relative to the current folder; `None` to
-  : take the single place of the root holding `ktisma.toml`.
-  <br/>
-  start: Folder where the search of the root starts, such as the folder of a source; the
-  : current folder by default. The start changes the search only: `root`, `config`
-    and a relative `KTISMA_ROOT` resolve against the current folder, which also stays
-    the root when the search finds no configuration.
-
-Returns:
-: The root and the configuration of the root, `None` when no place holds one: Ktisma then
-  runs on its built-in defaults.
-
-Raises:
-: ConfigError: Hodegos rejects the request: the named file does not exist, or two places of
-  : the root hold a file. The diagnostic carries the code of Hodegos.
+The locator of location.py finds the file of the workspace root and the file of each folder
+between the root and the source. This module parses each file and anchors its relative paths at
+the workspace root.
 
 <a id="ktisma.infra.config_loader.TomlConfigLoader"></a>
 
-### *class* ktisma.infra.config_loader.TomlConfigLoader(config=None)
+### *class* ktisma.infra.config_loader.TomlConfigLoader(locator)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-Concrete ConfigLoader: loads the `ktisma.toml` files from disk.
+Concrete ConfigLoader: reads the configuration files that the locator finds.
 
 Args:
-: config: Configuration file of the workspace root named by `--config`, relative to the
-  : current folder; `None` to read the single place of the root holding `ktisma.toml`.
+: locator: Locator of the command, which holds its location options.
 
 <a id="ktisma.infra.config_loader.TomlConfigLoader.load_layers"></a>
 
 #### load_layers(workspace_root, source_dir)
 
-Load config layers from workspace root toward the source directory.
+Load the configuration layers from the workspace root toward the source directory.
 
-Returns layers ordered from lowest to highest precedence:
-
-1. The configuration file of the workspace root, named by `--config` or found at one of
-   the places of the root (lowest)
-2. The overlay of each intermediate folder, found at one of the places of that folder
-3. The overlay of the source directory (highest file-based precedence)
-
-Every layer anchors its relative paths at the workspace root, whatever folder holds it.
+Returns layers ordered from lowest to highest precedence: the file of the workspace root,
+then the file of each folder from the root down to `source_dir`. The layer of the root is
+the file that configures the folder `workspace_root`; a root without a file yields no
+such layer. Every layer anchors its relative paths at the workspace root, whatever folder
+holds it.
 
 <a id="ktisma.infra.config_loader.normalize_route_paths"></a>
 
@@ -120,15 +67,15 @@ Concrete BackendRunner: invokes latexmk for compilation.
 
 <a id="ktisma.infra.latexmk.LatexmkRunner.compile"></a>
 
-#### compile(source_file, build_dir, engine, synctex, extra_args=None, environment=None)
+#### compile(source_file, build_dir, engine, synctex, extra_args=None, environment=None, force_full=False)
 
-Run latexmk for a one-shot compilation.
+Run latexmk for a one-shot compilation; `force_full` passes `-g`.
 
 <a id="ktisma.infra.latexmk.LatexmkRunner.start_watch"></a>
 
-#### start_watch(source_file, build_dir, engine, synctex, extra_args=None, environment=None)
+#### start_watch(source_file, build_dir, engine, synctex, extra_args=None, environment=None, force_full=False)
 
-Launch latexmk in continuous watch mode (latexmk -pvc).
+Launch latexmk in continuous watch mode (latexmk -pvc); `force_full` passes `-g`.
 
 <a id="ktisma.infra.latexmk.LatexmkWatchSession"></a>
 
@@ -155,6 +102,134 @@ Stop the process if it still runs, and return its final state.
 
 The process receives a termination signal, then is killed when it has not stopped after
 10 seconds.
+
+<a id="module-ktisma.infra.location"></a>
+
+<a id="location"></a>
+
+## Location
+
+Location of the workspace root and of its configuration files, answered by Hodegos for Ktisma.
+
+Hodegos resolves the root of a command and the places of ktisma.toml, as its specification states
+([https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md)). The places of a
+folder are ktisma.toml in the folder, the same file in its subfolder .config/, and the same
+file in its subfolder config/. Two places of one folder holding a file is an error. The option
+–config names the file of the root, and the option –config-for binds a file to one folder.
+Ktisma stacks one file per folder: the file of the root configures the whole workspace, and the
+file of each folder below it overlays the configuration of that folder. A file that sets
+root = true opens a workspace of its own: the search of the root stops at the folder that the
+file configures, so a project nested in a larger workspace resolves to the same root as in a copy
+of its own.
+
+This module is the only one that asks Hodegos for a location. The loader reads the files that the
+locator returns, and the composition root asks the locator for the root of each command.
+
+<a id="ktisma.infra.location.ROOT_KEY"></a>
+
+### ktisma.infra.location.ROOT_KEY *= 'root'*
+
+Key of a configuration file whose value true makes the configured folder a workspace root.
+
+<a id="ktisma.infra.location.opens_workspace"></a>
+
+### ktisma.infra.location.opens_workspace(location, files)
+
+Return whether a configuration file sets `root = true`, the boundary test of Ktisma.
+
+Hodegos calls the test on each configuration file that its search meets, and stops the search
+at the first file for which the test holds. The test reads the file through the port of
+Hodegos, so that the search reads the same files as the discovery.
+
+Raises:
+: ConfigLoadError: The file cannot be read or does not parse as TOML.
+
+<a id="ktisma.infra.location.TOOL"></a>
+
+### ktisma.infra.location.TOOL *= Tool(name='ktisma', extensions=('toml',), pyproject=False, stacked=True, boundary=<function opens_workspace>)*
+
+the file ktisma.toml, the variable KTISMA_ROOT, one file
+stacked per folder, and the key root as the boundary of a workspace. The search of the root takes
+the nearest folder whose file sets root = true, else the outermost folder holding a file.
+
+* **Type:**
+  Convention of Ktisma for Hodegos
+
+<a id="ktisma.infra.location.CONFIG_FILENAME"></a>
+
+### ktisma.infra.location.CONFIG_FILENAME *= 'ktisma.toml'*
+
+Name of the configuration file at each of the three places of a folder.
+
+<a id="ktisma.infra.location.LocationRequest"></a>
+
+### *class* ktisma.infra.location.LocationRequest(root=None, config=None, places=())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Options of one command that locate its root and its configuration files.
+
+`root` holds the value of `--root`, `config` the value of `--config`, and `places`
+the values of `--config-for`, each a folder with the file that configures it. A field left
+at its default leaves the choice to `KTISMA_ROOT` and to the search. Every path is absolute
+or relative to the current folder. Hodegos rejects a request that gives both `config` and
+`places`.
+
+<a id="ktisma.infra.location.LocationRequest.root"></a>
+
+#### root *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+<a id="ktisma.infra.location.LocationRequest.config"></a>
+
+#### config *: [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
+
+<a id="ktisma.infra.location.LocationRequest.places"></a>
+
+#### places *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)], ...]* *= ()*
+
+<a id="ktisma.infra.location.WorkspaceLocator"></a>
+
+### *class* ktisma.infra.location.WorkspaceLocator(request=LocationRequest(root=None, config=None, places=()), files=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Answer every question of one command about its root and its configuration files.
+
+Args:
+: request: Location options of the command.
+  files: Port through which Hodegos reads every file; the local file system by default.
+
+<a id="ktisma.infra.location.WorkspaceLocator.locate"></a>
+
+#### locate(start=None, \*, root=None)
+
+Return the root, its configuration and the stack from the root to `start`.
+
+Args:
+: start: Folder where the search of the root begins, such as the folder of a source;
+  : the current folder by default. The start bounds the stack, whereas the options
+    and a relative `KTISMA_ROOT` resolve against the current folder.
+  <br/>
+  root: Root already resolved for this command, which replaces the value of `--root`.
+  : The loader passes it, so that the stack belongs to the root of the command.
+
+Raises:
+: ConfigError: Hodegos rejects the request: a named file does not exist, two places of
+  : one folder hold a file, the request is invalid, or a given root lies above a
+    folder whose file sets `root = true` (`crossed-boundary`). The diagnostic
+    carries the code of Hodegos.
+
+<a id="ktisma.infra.location.WorkspaceLocator.root_of"></a>
+
+#### root_of(start=None)
+
+Return the real path of the root that the search from `start` selects.
+
+<a id="ktisma.infra.location.WorkspaceLocator.describe"></a>
+
+#### describe(found)
+
+Return the rule that selected the root of `found`, and the source of its file.
 
 <a id="module-ktisma.infra.locks"></a>
 
@@ -296,28 +371,7 @@ so domain code receives only the preamble text.
 
 ## Workspace
 
-Resolution of the workspace root, and the file operations that the use-cases require.
-
-<a id="ktisma.infra.workspace.resolve_workspace_root"></a>
-
-### ktisma.infra.workspace.resolve_workspace_root(cli_workspace_root=None, source_dir=None)
-
-Resolve the workspace root through Hodegos, stopping at the first answer.
-
-Resolution order:
-
-1. `--root` (CLI option), relative to the current folder
-2. `KTISMA_ROOT` environment variable, when set and not empty
-3. Outermost folder, from the start folder upward, that holds `ktisma.toml` at one of the
-   places of Hodegos; the search starts at `source_dir` when the command names a source,
-   and at the current folder otherwise
-4. Current folder
-
-The start changes step 3 only: a relative `--root` and a relative `KTISMA_ROOT` resolve
-against the current folder.
-
-Raises:
-: ConfigError: Two places of the root hold a configuration file.
+File operations that the use-cases require: build folders, cleanup and reads.
 
 <a id="ktisma.infra.workspace.FileWorkspaceOps"></a>
 

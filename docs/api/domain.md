@@ -12,6 +12,49 @@ Pure domain model: build context, build-log evaluation, configuration, engine se
 
 Location of the files of one build, below the folder of its source.
 
+<a id="ktisma.domain.build_dir.TEX_ENVIRONMENT_KEY"></a>
+
+### ktisma.domain.build_dir.TEX_ENVIRONMENT_KEY *= 'tex_environment'*
+
+Key of the build metadata that records the TeX environment of the last successful build.
+
+<a id="ktisma.domain.build_dir.SYSTEM_TEX"></a>
+
+### ktisma.domain.build_dir.SYSTEM_TEX *= 'system'*
+
+the TeX installation alone.
+
+* **Type:**
+  TeX environment of a workspace that declares no TeX dependency
+
+<a id="ktisma.domain.build_dir.tex_environment"></a>
+
+### ktisma.domain.build_dir.tex_environment(snapshot_digest)
+
+Return the identity of the TeX environment of a build.
+
+The identity is the digest of the selected snapshot of the managed TeX dependencies, or
+SYSTEM_TEX when the workspace declares none.
+
+<a id="ktisma.domain.build_dir.latexmk_database"></a>
+
+### ktisma.domain.build_dir.latexmk_database(plan)
+
+Return the file in which latexmk records the inputs of the builds of a build directory.
+
+<a id="ktisma.domain.build_dir.requires_full_run"></a>
+
+### ktisma.domain.build_dir.requires_full_run(recorded, current, has_database)
+
+Return whether a build reruns every step of latexmk.
+
+latexmk records each input of a build by its path, and a new snapshot leaves the files of the
+former one in place. Therefore, latexmk finds its recorded inputs unchanged after a change of
+snapshot, and keeps the output of the former snapshot. A build directory that holds a database
+of latexmk reruns every step when the TeX environment recorded by the last successful build
+differs from the current one, and when no build recorded one. Without a database, latexmk runs
+every step anyway.
+
 <a id="ktisma.domain.build_dir.BuildDirPlan"></a>
 
 ### *class* ktisma.domain.build_dir.BuildDirPlan(build_dir, expected_pdf, lock_file, metadata_file, source_stem, variant=None)
@@ -434,13 +477,13 @@ Return the state folder of a workspace: `state_dir` anchored at the workspace ro
 
 Check the `_schema` key of every configuration file and select the workspace schema.
 
-Layers are ordered from the outermost file inward. The outermost file must declare the key,
-and its identifier governs the resolved workspace. The file of a nested folder may omit the
-key; when it declares the key, the value must be supported, but it cannot change the schema of
-the workspace.
+The file of the workspace root, the layer flagged `is_workspace_root`, must declare the key,
+and its identifier governs the resolved workspace. An overlay may omit the key; when it
+declares the key, the value must be supported, but it cannot change the schema of the
+workspace. A root without a file requires the key of no file.
 
-Returns the identifier of the outermost file, or `None` when no file declares a usable one,
-together with the error diagnostics.
+Returns the identifier of the file of the root, or `None` when no such file declares a usable
+one, together with the error diagnostics.
 
 <a id="ktisma.domain.config.validate_config"></a>
 

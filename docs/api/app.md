@@ -205,7 +205,7 @@ Outcome of the checks, with one entry per program or capability examined.
 
 <a id="ktisma.app.doctor.execute_doctor"></a>
 
-### ktisma.app.doctor.execute_doctor(workspace_root, config_loader, probe)
+### ktisma.app.doctor.execute_doctor(workspace_root, config_loader, probe, root_origin=None, root_error=None)
 
 Run prerequisite checks per roadmap doctor specification.
 
@@ -216,6 +216,10 @@ Verifies:
 - TOML parsing is available
 - workspace root resolution works
 - the configuration files of the resolved workspace root validate successfully
+
+`root_error` carries the failure of the resolution of the root, such as `crossed-boundary`.
+The failure is reported as a failed check of the configuration, and the other checks still
+run, so the report stays complete.
 
 <a id="module-ktisma.app.inspect"></a>
 
@@ -271,9 +275,13 @@ Outcome of a batch, with one result per file whose build ran.
 
 <a id="ktisma.app.batch.execute_batch"></a>
 
-### ktisma.app.batch.execute_batch(source_dir, workspace_root, request, services, route_resolvers=None, engine_rules=None)
+### ktisma.app.batch.execute_batch(source_dir, workspace_root, request, services, route_resolvers=None, engine_rules=None, root_of=None)
 
 Build the entrypoint .tex files of a directory tree.
+
+`root_of` returns the workspace root of the sources of a folder, so that a folder inside a
+nested workspace, whose file sets `root = true`, builds against its own root. Without it,
+every folder takes `workspace_root`.
 
 An entrypoint declares a document class and opens the environment `document`, or bears one
 of the names that `routing.entrypoint_names` holds in the configuration of its folder. A
@@ -337,6 +345,20 @@ Loading of the configuration that applies to one source, from its files to valid
 ### ktisma.app.configuration.load_resolved_config(workspace_root, source_dir, config_loader, extra_layers=None)
 
 Load, merge, and validate config layers for a source context.
+
+<a id="ktisma.app.configuration.check_root_only_keys"></a>
+
+### ktisma.app.configuration.check_root_only_keys(workspace_root, scope_dir, config_loader)
+
+Reject a workspace-wide key in a file between the workspace root and `scope_dir`.
+
+A command that names no source, such as `ktisma tex install`, reads the file of the root only.
+The check reads the files between the root and the current folder as well, so that such a
+command stops where a build of a source in that folder stops, instead of acting on the
+dependencies of the root. The other keys of those files are neither merged nor validated.
+
+Raises:
+: ConfigError: A file below the root sets a key that only the file of the root sets.
 
 <a id="module-ktisma.app.protocols"></a>
 
@@ -483,19 +505,22 @@ Program that compiles a source, once or continuously.
 
 <a id="ktisma.app.protocols.BackendRunner.compile"></a>
 
-#### compile(source_file, build_dir, engine, synctex, extra_args=None, environment=None)
+#### compile(source_file, build_dir, engine, synctex, extra_args=None, environment=None, force_full=False)
 
 Run the compilation backend and return structured results.
 
+With `force_full`, the backend reruns every step of the build, even when the inputs that
+it recorded are unchanged.
+
 <a id="ktisma.app.protocols.BackendRunner.start_watch"></a>
 
-#### start_watch(source_file, build_dir, engine, synctex, extra_args=None, environment=None)
+#### start_watch(source_file, build_dir, engine, synctex, extra_args=None, environment=None, force_full=False)
 
-Launch the backend in continuous watch mode.
+Launch the backend in continuous watch mode; `force_full` reruns the first build.
 
 <a id="ktisma.app.protocols.TexRuntimeCheck"></a>
 
-### *class* ktisma.app.protocols.TexRuntimeCheck(texmf_root=None, diagnostics=<factory>)
+### *class* ktisma.app.protocols.TexRuntimeCheck(texmf_root=None, diagnostics=<factory>, digest=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -508,6 +533,10 @@ Result of validating the selected managed TeX snapshot.
 <a id="ktisma.app.protocols.TexRuntimeCheck.diagnostics"></a>
 
 #### diagnostics *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[Diagnostic](domain.md#ktisma.domain.diagnostics.Diagnostic)]*
+
+<a id="ktisma.app.protocols.TexRuntimeCheck.digest"></a>
+
+#### digest *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 <a id="ktisma.app.protocols.TexRuntimeVerifier"></a>
 

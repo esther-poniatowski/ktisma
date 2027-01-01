@@ -28,6 +28,7 @@
 * [Infrastructure](infra.md)
   * [Config loader](infra.md#module-ktisma.infra.config_loader)
   * [Latexmk runner](infra.md#module-ktisma.infra.latexmk)
+  * [Location](infra.md#module-ktisma.infra.location)
   * [File locks](infra.md#module-ktisma.infra.locks)
   * [Materialization](infra.md#module-ktisma.infra.materialize)
   * [Prerequisites](infra.md#module-ktisma.infra.prerequisites)

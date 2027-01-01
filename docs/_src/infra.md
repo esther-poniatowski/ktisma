@@ -1,6 +1,6 @@
 # Infrastructure
 
-Infrastructure adapters: config loading, latexmk invocation, file locks, materialization, prerequisite probing, source reading, and workspace ops.
+Infrastructure adapters: config loading, location of the root and its configuration files, latexmk invocation, file locks, materialization, prerequisite probing, source reading, and workspace ops.
 
 ## Config loader
 
@@ -15,6 +15,15 @@ Infrastructure adapters: config loading, latexmk invocation, file locks, materia
 
 ```{eval-rst}
 .. automodule:: ktisma.infra.latexmk
+   :members:
+   :undoc-members:
+   :show-inheritance:
+```
+
+## Location
+
+```{eval-rst}
+.. automodule:: ktisma.infra.location
    :members:
    :undoc-members:
    :show-inheritance:
