@@ -50,13 +50,13 @@ class TestCliFlag:
         result = resolve_workspace_root(cli_workspace_root=Path("ws"))
         assert result == ws.resolve()
 
-    def test_cli_flag_expands_user(self, tmp_path: Path) -> None:
-        """Tilde paths are expanded."""
+    def test_cli_flag_expands_user(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A tilde that the shell leaves in --root=~/ws names the home folder."""
         ws = tmp_path / "ws"
         ws.mkdir()
-        # We cannot reliably plant ~ here, but we can confirm resolve is called
-        result = resolve_workspace_root(cli_workspace_root=ws)
-        assert result.is_absolute()
+        monkeypatch.setenv("HOME", str(tmp_path))
+        result = resolve_workspace_root(cli_workspace_root=Path("~/ws"))
+        assert result == ws.resolve()
 
 
 # ---------------------------------------------------------------------------

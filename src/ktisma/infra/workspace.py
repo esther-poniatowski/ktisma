@@ -39,21 +39,10 @@ def resolve_workspace_root(
             boundary.
     """
     start = source_dir.resolve() if source_dir is not None else None
-    return discover_configuration(root=_given_root(cli_workspace_root), start=start).root.resolve()
-
-
-def _given_root(cli_workspace_root: Optional[Path]) -> Optional[Path]:
-    """Return the root given by ``--root`` or by ``KTISMA_ROOT``, with its symbolic links resolved.
-
-    Hodegos compares the given root with the start of the search by their spelling. The start has
-    its links resolved, and so has the current folder, so the given root takes the same form.
-    Otherwise, a root spelled through a symbolic link is not an ancestor of the start, and a root
-    above a folder whose file sets ``root = true`` escapes ``crossed-boundary``.
-    """
-    if cli_workspace_root is not None:
-        return cli_workspace_root.expanduser().resolve()
-    variable = os.environ.get(TOOL.variable, "")
-    return Path(variable).resolve() if variable else None
+    # Hodegos reads KTISMA_ROOT and compares real paths in the check crossed-boundary; the shell
+    # leaves a tilde after --root= unexpanded, so the option expands it here.
+    root = cli_workspace_root.expanduser() if cli_workspace_root is not None else None
+    return discover_configuration(root=root, start=start).root.resolve()
 
 
 def describe_workspace_root(root: Path, cli_workspace_root: Optional[Path]) -> str:
