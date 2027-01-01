@@ -218,23 +218,23 @@ RETIRED_SCHEMA_KEY = "schema_version"
 def check_layer_schemas(file_layers: list[ConfigLayer]) -> tuple[Optional[str], list[Diagnostic]]:
     """Check the ``_schema`` key of every configuration file and select the workspace schema.
 
-    Layers are ordered from the outermost file inward. The outermost file must declare the key,
-    and its identifier governs the resolved workspace. The file of a nested folder may omit the
-    key; when it declares the key, the value must be supported, but it cannot change the schema of
-    the workspace.
+    The file of the workspace root, the layer flagged ``is_workspace_root``, must declare the key,
+    and its identifier governs the resolved workspace. An overlay may omit the key; when it
+    declares the key, the value must be supported, but it cannot change the schema of the
+    workspace. A root without a file requires the key of no file.
 
-    Returns the identifier of the outermost file, or ``None`` when no file declares a usable one,
-    together with the error diagnostics.
+    Returns the identifier of the file of the root, or ``None`` when no such file declares a usable
+    one, together with the error diagnostics.
     """
     diagnostics: list[Diagnostic] = []
-    outermost: Optional[str] = None
-    for position, layer in enumerate(file_layers):
-        identifier, error = _read_layer_schema(layer, required=position == 0)
+    root_schema: Optional[str] = None
+    for layer in file_layers:
+        identifier, error = _read_layer_schema(layer, required=layer.is_workspace_root)
         if error is not None:
             diagnostics.append(error)
-        elif position == 0:
-            outermost = identifier
-    return outermost, diagnostics
+        elif layer.is_workspace_root:
+            root_schema = identifier
+    return root_schema, diagnostics
 
 
 def _read_layer_schema(

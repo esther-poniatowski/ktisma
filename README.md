@@ -61,7 +61,7 @@ git submodule add https://github.com/esther-poniatowski/ktisma.git vendor/ktisma
 Install Hodegos for the interpreter `python3`. Hodegos locates the configuration files of ktisma:
 
 ```sh
-python3 -m pip install "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@a151a28010058fda08a652aea345422037ff0d3c"
+python3 -m pip install "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@00e15bda164c6e539b01ca6a33a12c61a2c00933"
 ```
 
 Build a document:

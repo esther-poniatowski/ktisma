@@ -55,7 +55,7 @@ def load_resolved_config(
 
     merged, provenance = merge_config_layers(layers)
 
-    # The outermost file governs the workspace; an overlay cannot change the schema.
+    # The file of the root governs the workspace; an overlay cannot change the schema.
     merged["_schema"] = workspace_schema or DEFAULT_CONFIG_SCHEMA
     diagnostics = validate_config(merged, CONFIG_SCHEMAS[merged["_schema"]])
 

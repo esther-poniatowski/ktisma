@@ -1,6 +1,6 @@
 # Usage
 
-Ktisma builds LaTeX documents through a single CLI that handles engine detection, output routing, build directories, and cleanup. Every command that reads the workspace configuration accepts `--root` to pin the workspace explicitly. Without the option or the `KTISMA_ROOT` environment variable, ktisma takes the nearest ancestor folder whose `ktisma.toml` sets `root = true`, else the outermost ancestor folder that holds a `ktisma.toml` at one of its places ([Workspace Root Resolution](configuration.md#workspace-root-resolution)). The same commands accept `--config` to name the workspace-root configuration file in place of the file found at the root.
+Ktisma builds LaTeX documents through a single CLI that handles engine detection, output routing, build directories, and cleanup. Three location options, `--root`, `--config` and `--config-for`, locate the workspace root and its configuration files for every command except `check-log` ([Location Options](cli-reference.md#location-options)). Without these options or the `KTISMA_ROOT` environment variable, Ktisma searches the ancestor folders of the source for the workspace root ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
 
 Ktisma requires Python 3.12 or later.
 
@@ -86,7 +86,7 @@ Generate a wrapper script (`scripts/ktisma`) and a VS Code LaTeX Workshop config
 ktisma init
 ```
 
-The wrapper script sets `KTISMA_ROOT` automatically and delegates to the vendored ktisma entry point. If `scripts/ktisma` already exists, the command skips creation and prints the VS Code configuration only.
+The wrapper script sets `KTISMA_ROOT` automatically and delegates to the vendored ktisma entry point. Without the option `--force`, the command stops with exit code `2` when `scripts/ktisma` already exists.
 
 Pass `--root` to target a specific directory:
 

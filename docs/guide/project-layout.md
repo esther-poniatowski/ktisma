@@ -138,7 +138,7 @@ my-project/
     week1.tex
 ```
 
-Therefore, the folder `my-project/` is the workspace root, since `config/ktisma.toml` is one of its places. The paths written in the file stay relative to `my-project/`, so the file moves between the places of the root without an edit. Since every folder has the same places, an overlay may also sit in the `.config/` or in the `config/` of its folder. When one folder holds a file at two places, Ktisma stops with an error that names both files, as [Configuration Files and Their Places](configuration.md#configuration-files-and-their-places) states. The option `--config` names a workspace-root file kept in another folder, such as `config/tools/`.
+Therefore, the folder `my-project/` is the workspace root, since `config/ktisma.toml` is one of its places. The paths written in the file stay relative to `my-project/`, so the file moves between the places of the root without an edit. Since every folder has the same places, an overlay may also sit in the `.config/` or in the `config/` of its folder. When one folder holds a file at two places, Ktisma stops with an error that names both files, as [Configuration Files and Their Places](configuration.md#configuration-files-and-their-places) states. A file in `config/tools/` is read only when an option names it ([Configuration Files and Their Places](configuration.md#configuration-files-and-their-places)).
 
 See [Configuration: Precedence](configuration.md#configuration-precedence) and [Merge Semantics](configuration.md#merge-semantics) for how layers combine.
 

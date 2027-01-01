@@ -20,10 +20,9 @@ from ..domain.context import BuildRequest
 from ..domain.diagnostics import Diagnostic, DiagnosticLevel
 from ..domain.errors import KtismaError
 from ..domain.exit_codes import ExitCode
-from ..infra.config_loader import CONFIG_FILENAME, TOOL
-from ..infra.workspace import resolve_workspace_root
+from ..infra.location import CONFIG_FILENAME, TOOL
 from . import bootstrap
-from .init import execute_init
+from .bootstrap import LocationRequest
 from .log import format_diagnostics, setup_logging
 
 
@@ -52,33 +51,56 @@ def main(argv: Optional[list[str]] = None) -> int:
         return ExitCode.INTERNAL_ERROR
 
 
-def _add_root_option(parser: argparse.ArgumentParser) -> None:
+def _user_path(value: str) -> Path:
+    """Read a path option, expanding the ``~`` that a shell leaves after ``--option=``."""
+    return Path(value).expanduser()
+
+
+def _add_location_options(parser: argparse.ArgumentParser) -> None:
+    """Add the options that locate the workspace root and its configuration files."""
     parser.add_argument(
         "-r",
         "--root",
         dest="workspace_root",
-        type=Path,
+        type=_user_path,
         metavar="PATH",
         help=(
             f"Workspace root folder, relative to the current folder; by default the folder of "
-            f"{TOOL.variable}, else the nearest folder whose {CONFIG_FILENAME} sets root = true, "
-            f"else the outermost folder holding {CONFIG_FILENAME}, else the current folder"
+            f"{TOOL.variable}, else the nearest folder whose configuration sets root = true, "
+            "else the outermost folder holding a configuration, else the current folder"
+        ),
+    )
+    parser.add_argument(
+        "-c",
+        "--config",
+        type=_user_path,
+        metavar="PATH",
+        help=(
+            f"Configuration file of the workspace root, relative to the current folder; by default "
+            f"{CONFIG_FILENAME} at the root, in .config/, or in config/; exclusive with "
+            "--config-for"
+        ),
+    )
+    parser.add_argument(
+        "--config-for",
+        dest="config_for",
+        action="append",
+        nargs=2,
+        type=_user_path,
+        metavar=("DIR", "FILE"),
+        help=(
+            "Configuration file FILE of the folder DIR, both relative to the current folder; "
+            "repeat the option for several folders; exclusive with --config"
         ),
     )
 
 
-def _add_location_options(parser: argparse.ArgumentParser) -> None:
-    """Add the options that locate the workspace root and its configuration file."""
-    _add_root_option(parser)
-    parser.add_argument(
-        "-c",
-        "--config",
-        type=Path,
-        metavar="PATH",
-        help=(
-            f"Configuration file of the workspace root, relative to the current folder; by default "
-            f"{CONFIG_FILENAME} at the root, in .config/, or in config/"
-        ),
+def _location(args: argparse.Namespace) -> LocationRequest:
+    """Return the location options of a command, with each folder kept beside its file."""
+    return LocationRequest(
+        root=args.workspace_root,
+        config=args.config,
+        places=tuple((folder, file) for folder, file in args.config_for or ()),
     )
 
 
@@ -202,7 +224,7 @@ def _build_parser() -> argparse.ArgumentParser:
     init_parser = subparsers.add_parser(
         "init", help="Generate wrapper script and editor configuration"
     )
-    _add_root_option(init_parser)
+    _add_location_options(init_parser)
     init_parser.add_argument(
         "--force",
         action="store_true",
@@ -254,8 +276,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
     result = bootstrap.build(
         source_file=args.source,
         request=request,
-        workspace_root=args.workspace_root,
-        config=args.config,
+        location=_location(args),
     )
 
     _print_diagnostics(result.diagnostics, _json_mode(args))
@@ -279,8 +300,7 @@ def _cmd_inspect_engine(args: argparse.Namespace) -> int:
     decision = bootstrap.inspect_engine_cmd(
         source_file=args.source,
         request=request,
-        workspace_root=args.workspace_root,
-        config=args.config,
+        location=_location(args),
     )
 
     if _json_mode(args):
@@ -310,8 +330,7 @@ def _cmd_inspect_route(args: argparse.Namespace) -> int:
     decision = bootstrap.inspect_route_cmd(
         source_file=args.source,
         request=request,
-        workspace_root=args.workspace_root,
-        config=args.config,
+        location=_location(args),
     )
 
     if _json_mode(args):
@@ -331,8 +350,7 @@ def _cmd_clean(args: argparse.Namespace) -> int:
     """Remove the build directories of the target, and print each one."""
     result = bootstrap.clean(
         target=args.target,
-        workspace_root=args.workspace_root,
-        config=args.config,
+        location=_location(args),
     )
 
     _print_diagnostics(result.diagnostics, False)
@@ -383,7 +401,7 @@ def _cmd_check_log(args: argparse.Namespace) -> int:
 
 def _cmd_doctor(args: argparse.Namespace) -> int:
     """Print the state of each prerequisite."""
-    result = bootstrap.doctor(workspace_root=args.workspace_root, config=args.config)
+    result = bootstrap.doctor(_location(args))
 
     if _json_mode(args):
         _print_json(
@@ -421,8 +439,7 @@ def _cmd_batch(args: argparse.Namespace) -> int:
     result = bootstrap.batch(
         source_dir=args.source_dir,
         request=request,
-        workspace_root=args.workspace_root,
-        config=args.config,
+        location=_location(args),
     )
 
     _print_diagnostics(result.diagnostics, _json_mode(args))
@@ -444,8 +461,7 @@ def _cmd_batch(args: argparse.Namespace) -> int:
 
 def _cmd_init(args: argparse.Namespace) -> int:
     """Create the wrapper script of the workspace, and print the editor configuration."""
-    workspace_root = resolve_workspace_root(cli_workspace_root=args.workspace_root)
-    return execute_init(workspace_root, force=args.force)
+    return bootstrap.init(_location(args), force=args.force)
 
 
 def _cmd_variants(args: argparse.Namespace) -> int:
@@ -459,8 +475,7 @@ def _cmd_variants(args: argparse.Namespace) -> int:
     result = bootstrap.variants(
         source_file=args.source,
         request=request,
-        workspace_root=args.workspace_root,
-        config=args.config,
+        location=_location(args),
     )
 
     _print_diagnostics(result.diagnostics, _json_mode(args))
@@ -485,25 +500,25 @@ def _cmd_variants(args: argparse.Namespace) -> int:
 
 def _cmd_tex_install(args: argparse.Namespace) -> int:
     """Install and select the declared TeX dependency snapshot."""
-    result = bootstrap.tex_install(args.workspace_root, args.config)
+    result = bootstrap.tex_install(_location(args))
     return _render_tex_result(result, _json_mode(args))
 
 
 def _cmd_tex_check(args: argparse.Namespace) -> int:
     """Validate the selected TeX dependency snapshot."""
-    result = bootstrap.tex_check(args.workspace_root, args.config)
+    result = bootstrap.tex_check(_location(args))
     return _render_tex_result(result, _json_mode(args))
 
 
 def _cmd_tex_inspect(args: argparse.Namespace) -> int:
     """Inspect the selected TeX dependency snapshot."""
-    result = bootstrap.tex_inspect(args.workspace_root, args.config)
+    result = bootstrap.tex_inspect(_location(args))
     return _render_tex_result(result, _json_mode(args))
 
 
 def _cmd_tex_resolve(args: argparse.Namespace) -> int:
     """Print the path of one entry point of the selected snapshot."""
-    result = bootstrap.tex_resolve(args.reference, args.workspace_root, args.config)
+    result = bootstrap.tex_resolve(args.reference, _location(args))
     _print_diagnostics(result.diagnostics, _json_mode(args))
     if _json_mode(args):
         _print_json(

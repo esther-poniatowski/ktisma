@@ -3,16 +3,26 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Optional
 
 import pytest
+from hodegos import Discovery, Location
 
 from ktisma.domain.errors import ConfigError, ConfigLoadError
-from ktisma.infra.config_loader import TomlConfigLoader, CONFIG_FILENAME
+from ktisma.infra.config_loader import TomlConfigLoader
+from ktisma.infra.location import CONFIG_FILENAME, LocationRequest, WorkspaceLocator
+
+
+def _loader(
+    *, config: Optional[Path] = None, places: tuple[tuple[Path, Path], ...] = ()
+) -> TomlConfigLoader:
+    """Return the loader of a command with the options ``--config`` and ``--config-for``."""
+    return TomlConfigLoader(WorkspaceLocator(LocationRequest(config=config, places=places)))
 
 
 @pytest.fixture
 def loader() -> TomlConfigLoader:
-    return TomlConfigLoader()
+    return _loader()
 
 
 # ---------------------------------------------------------------------------
@@ -370,7 +380,7 @@ class TestNamedConfig:
         sub.mkdir()
         (sub / CONFIG_FILENAME).write_text("[build]\nsynctex = false\n")
         monkeypatch.chdir(settings)
-        layers = TomlConfigLoader(Path("other.toml")).load_layers(
+        layers = _loader(config=Path("other.toml")).load_layers(
             workspace_root=tmp_path, source_dir=sub
         )
         assert [layer.source for layer in layers] == [named, sub / CONFIG_FILENAME]
@@ -380,12 +390,60 @@ class TestNamedConfig:
     def test_named_absent_file_is_a_config_error(self, tmp_path: Path) -> None:
         (tmp_path / CONFIG_FILENAME).write_text('_schema = "ktisma:configuration@1"\n')
         with pytest.raises(ConfigError) as exc_info:
-            TomlConfigLoader(tmp_path / "absent.toml").load_layers(
+            _loader(config=tmp_path / "absent.toml").load_layers(
                 workspace_root=tmp_path, source_dir=tmp_path
             )
         [diagnostic] = exc_info.value.diagnostics
         assert diagnostic.code == "missing-config"
         assert str(tmp_path / "absent.toml") in diagnostic.message
+
+
+class TestNamedPlaces:
+    """Files bound to folders by the option --config-for."""
+
+    def test_stack_is_read_from_the_root_to_the_source(self, tmp_path: Path) -> None:
+        """Named files and ordinary places join one stack, from the root to the source."""
+        root = tmp_path.resolve()
+        source = root / "docs" / "week1"
+        source.mkdir(parents=True)
+        base = root / "base.toml"
+        base.write_text('_schema = "ktisma:configuration@1"\n')
+        local = root / "local.toml"
+        local.write_text("[build]\nsynctex = false\n")
+        (source / CONFIG_FILENAME).write_text("[build]\nsynctex = true\n")
+        layers = _loader(places=((root, base), (root / "docs", local))).load_layers(root, source)
+        assert [layer.source for layer in layers] == [base, local, source / CONFIG_FILENAME]
+        assert [layer.is_workspace_root for layer in layers] == [True, False, False]
+
+    def test_named_overlay_of_a_root_without_a_file_is_no_root_layer(self, tmp_path: Path) -> None:
+        """The layer of the root is the file of the root folder, not the first layer."""
+        source = tmp_path / "docs"
+        source.mkdir()
+        local = tmp_path / "local.toml"
+        local.write_text("[build]\nsynctex = false\n")
+        [overlay] = _loader(places=((source, local),)).load_layers(tmp_path, source)
+        assert overlay.source == local
+        assert not overlay.is_workspace_root
+
+
+def test_layers_follow_the_answer_of_the_locator(tmp_path: Path) -> None:
+    """The loader reads what the locator returns, so a fake locator replaces Hodegos."""
+    root = tmp_path.resolve()
+    base = root / "elsewhere" / "base.toml"
+    base.parent.mkdir()
+    base.write_text('_schema = "ktisma:configuration@1"\n', encoding="utf-8")
+    configuration = Location(base, root, origin="option")
+    found = Discovery(root, "root-option", configuration, (configuration,))
+
+    class FakeLocator(WorkspaceLocator):  # pylint: disable=too-few-public-methods
+        """Locator that returns a fixed answer in place of Hodegos."""
+
+        def locate(self, start=None, *, root=None):
+            return found
+
+    [layer] = TomlConfigLoader(FakeLocator()).load_layers(root, root / "any")
+    assert layer.source == base
+    assert layer.is_workspace_root
 
 
 class TestFormerNameAndAnchors:

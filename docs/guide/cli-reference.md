@@ -15,6 +15,18 @@ python3 /path/to/ktisma/bin/ktisma <command> [options]
 | `-v`, `--version` | Print the version of ktisma and exit |
 | `--verbose` | Enable debug-level logging to stderr; it has no short form |
 
+## Location Options
+
+Three options locate the workspace root and its configuration files, and they are accepted by every command except `check-log`. Each path is absolute or relative to the current folder, and a leading `~` names the home folder.
+
+| Option | Description |
+| --- | --- |
+| `-r`, `--root PATH` | Set the workspace root folder; the option overrides `KTISMA_ROOT` |
+| `-c`, `--config PATH` | Name the workspace-root configuration file, in place of the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
+| `--config-for DIR FILE` | Give the folder `DIR` the [named place](configuration.md#configuration-files-and-their-places) `FILE`; repeat the option for several folders |
+
+The options `--config` and `--config-for` exclude each other. The named place configures the folder `DIR`, as the workspace-root file or as an overlay ([Configuration Files and Their Places](configuration.md#configuration-files-and-their-places)). The search of the root reads the named places as well ([Workspace Root Resolution](configuration.md#workspace-root-resolution)).
+
 ## Commands
 
 ### `build`
@@ -28,8 +40,7 @@ ktisma build <source.tex> [options]
 | Option | Description |
 | --- | --- |
 | `source` | Path to the `.tex` source file (required) |
-| `-r`, `--root PATH` | Set the workspace root folder, relative to the current folder; takes precedence over `KTISMA_ROOT` |
-| `-c`, `--config PATH` | Name the workspace-root configuration file, relative to the current folder; the named file replaces the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
+| `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 | `--engine ENGINE` | Override engine selection (`pdflatex`, `lualatex`, `xelatex`, `latex`) |
 | `-o`, `--output PATH` | Override the exact output PDF path, relative to the current folder |
 | `--output-dir PATH` | Override output directory for the compiled PDF |
@@ -73,8 +84,7 @@ ktisma inspect engine <source.tex> [options]
 | Option | Description |
 | --- | --- |
 | `source` | Path to the `.tex` source file (required) |
-| `-r`, `--root PATH` | Set the workspace root folder, relative to the current folder; takes precedence over `KTISMA_ROOT` |
-| `-c`, `--config PATH` | Name the workspace-root configuration file, relative to the current folder; the named file replaces the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
+| `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 | `--engine ENGINE` | Override engine selection (shows what the override would be) |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
 
@@ -100,8 +110,7 @@ ktisma inspect route <source.tex> [options]
 | Option | Description |
 | --- | --- |
 | `source` | Path to the `.tex` source file (required) |
-| `-r`, `--root PATH` | Set the workspace root folder, relative to the current folder; takes precedence over `KTISMA_ROOT` |
-| `-c`, `--config PATH` | Name the workspace-root configuration file, relative to the current folder; the named file replaces the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
+| `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 | `-o`, `--output PATH` | Override the exact output PDF path, relative to the current folder |
 | `--output-dir PATH` | Override output directory |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
@@ -129,8 +138,7 @@ ktisma clean <target> [options]
 | Option | Description |
 | --- | --- |
 | `target` | Path to a `.tex` source file or a build directory (required) |
-| `-r`, `--root PATH` | Set the workspace root folder, relative to the current folder; takes precedence over `KTISMA_ROOT` |
-| `-c`, `--config PATH` | Name the workspace-root configuration file, relative to the current folder; the named file replaces the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
+| `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 
 When given a `.tex` file, ktisma resolves the workspace root as `build` does, reads the same configuration, and removes the corresponding build directory and any variant build directories. When given a directory, ktisma verifies it is a ktisma build directory (by checking for `.ktisma.lock` or a `.ktisma*` parent other than the state folder `.ktisma/`) before removing it. It resolves the workspace root from that directory, and refuses any directory inside the state folder that the key `state_dir` of the workspace root names. `clean` removes only build directories, which the next build recreates, so it asks for no confirmation.
 
@@ -177,8 +185,7 @@ ktisma doctor [options]
 
 | Option | Description |
 | --- | --- |
-| `-r`, `--root PATH` | Set the workspace root folder, relative to the current folder; takes precedence over `KTISMA_ROOT` |
-| `-c`, `--config PATH` | Name the workspace-root configuration file, relative to the current folder; the named file replaces the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
+| `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
 
 Checks performed:
@@ -189,7 +196,7 @@ Checks performed:
 4. The workspace root resolves (from `--root`, `KTISMA_ROOT`, or the search from the current folder)
 5. The configuration files of that workspace root validate successfully
 
-The diagnostic `workspace-root` names the root and the rule that selected it. A root that does not resolve, such as a root given above a boundary folder, fails the configuration check: the command prints its status table, reports the diagnostic of the failure, and exits with code `2`.
+The diagnostic `workspace-root` names the root, the rule that selected it, and the source of the workspace-root file. A root that does not resolve, such as a root given above a boundary folder, fails the configuration check: the command prints its status table, reports the diagnostic of the failure, and exits with code `2`.
 
 Human-readable output displays a status table with `[ok]` or `[MISSING]` for each check.
 
@@ -204,8 +211,7 @@ ktisma batch <source-dir> [options]
 | Option | Description |
 | --- | --- |
 | `source_dir` | Directory containing `.tex` entrypoints or nested entrypoint directories (required) |
-| `-r`, `--root PATH` | Set the workspace root folder, relative to the current folder; takes precedence over `KTISMA_ROOT` |
-| `-c`, `--config PATH` | Name the workspace-root configuration file, relative to the current folder; the named file replaces the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
+| `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 | `--engine ENGINE` | Override engine for all builds |
 | `--watch` | **Rejected** in v1 (batch watch mode is not supported) |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
@@ -232,8 +238,7 @@ ktisma variants <source.tex> [options]
 | Option | Description |
 | --- | --- |
 | `source` | Path to the `.tex` source file (required) |
-| `-r`, `--root PATH` | Set the workspace root folder, relative to the current folder; takes precedence over `KTISMA_ROOT` |
-| `-c`, `--config PATH` | Name the workspace-root configuration file, relative to the current folder; the named file replaces the file found at the [places of the root](configuration.md#configuration-files-and-their-places) |
+| `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 | `--engine ENGINE` | Override engine for all variants |
 | `--include-default` | Build the non-variant output in addition to configured variants |
 | `--format FORMAT` | Output format: `text` (default) or `json` |
@@ -250,20 +255,20 @@ ktisma init [options]
 
 | Option | Description |
 | --- | --- |
-| `-r`, `--root PATH` | Set the workspace root folder, relative to the current folder; takes precedence over `KTISMA_ROOT` |
+| `-r`/`--root`, `-c`/`--config`, `--config-for` | Locate the workspace root and its configuration files; see [Location Options](#location-options) |
 | `--force` | Overwrite an existing wrapper script |
 
-The command creates `scripts/ktisma` in the workspace root -- a shell wrapper that sets `KTISMA_ROOT` and delegates to the vendored ktisma entry point -- and prints the VS Code configuration snippet to stdout. The wrapper may hold edits of the researcher, so an existing wrapper is overwritten only with `--force`. Without `--force`, the command stops with exit code `2` and an error that names the wrapper, and does not write any file. The command writes no configuration file.
+The command creates `scripts/ktisma` in the workspace root -- a shell wrapper that sets `KTISMA_ROOT` and delegates to the vendored ktisma entry point -- and prints the VS Code configuration snippet to stdout. The location options apply to the run of `init` alone, and the wrapper does not contain them. The wrapper may hold edits of the researcher, so an existing wrapper is overwritten only with `--force`. Without `--force`, the command stops with exit code `2` and an error that names the wrapper, and does not write any file. The command writes no configuration file.
 
 ### `tex`
 
-Manage the dependency closure declared by `[[tex.dependencies]]` in the workspace-root `ktisma.toml`.
+Manage the dependency closure declared by `[[tex.dependencies]]` in the workspace-root file.
 
 ```bash
-ktisma tex install [--root PATH] [--config PATH] [--format FORMAT]
-ktisma tex check [--root PATH] [--config PATH] [--format FORMAT]
-ktisma tex inspect [--root PATH] [--config PATH] [--format FORMAT]
-ktisma tex resolve DEPENDENCY:ENTRYPOINT [--root PATH] [--config PATH] [--format FORMAT]
+ktisma tex install [location options] [--format FORMAT]
+ktisma tex check [location options] [--format FORMAT]
+ktisma tex inspect [location options] [--format FORMAT]
+ktisma tex resolve DEPENDENCY:ENTRYPOINT [location options] [--format FORMAT]
 ```
 
 | Command | Result |

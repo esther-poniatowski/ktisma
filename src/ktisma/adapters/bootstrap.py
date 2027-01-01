@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Optional
 
+from hodegos import Discovery
+
 from ..app.build import execute_build, BuildResult
 from ..app.clean import execute_clean, CleanResult
 from ..app.configuration import check_root_only_keys
@@ -38,6 +40,7 @@ from ..domain.routing import RouteDecision
 from ..domain.routing import RouteResolver
 from ..infra.config_loader import TomlConfigLoader
 from ..infra.latexmk import LatexmkRunner
+from ..infra.location import LocationRequest, WorkspaceLocator
 from ..infra.locks import FileLockManager
 from ..infra.materialize import FileMaterializer
 from ..infra.prerequisites import SystemPrerequisiteProbe
@@ -48,21 +51,22 @@ from ..infra.tex_dependencies import (
     KpsewhichTexPathResolver,
     L3BuildTexPackageBuilder,
 )
-from ..infra.workspace import (
-    FileWorkspaceOps,
-    describe_workspace_root,
-    resolve_workspace_root,
-)
+from ..infra.workspace import FileWorkspaceOps
+from .init import execute_init
+
+__all__ = ["LocationRequest"]
 
 
+# A wiring container holds one field per service, so its size follows the services of Ktisma.
 @dataclass
-class Services:
+class Services:  # pylint: disable=too-many-instance-attributes
     """Wired infrastructure implementations.
 
     All wiring of concrete infrastructure into application use-cases
     happens here in the composition root.
     """
 
+    locator: WorkspaceLocator
     config_loader: TomlConfigLoader
     source_reader: FileSourceReader
     lock_manager: FileLockManager
@@ -76,13 +80,16 @@ class Services:
     tex_builders: Mapping[str, TexPackageBuilder]
 
 
-def create_services(config: Optional[Path] = None) -> Services:
+def create_services(location: LocationRequest = LocationRequest()) -> Services:
     """Construct concrete infrastructure implementations.
 
-    ``config`` is the configuration file of the workspace root named by ``--config``.
+    One locator holds the location options of the command, and the loader reads the files that
+    this locator finds, so that the root and the layers of a command follow the same options.
     """
+    locator = WorkspaceLocator(location)
     return Services(
-        config_loader=TomlConfigLoader(config),
+        locator=locator,
+        config_loader=TomlConfigLoader(locator),
         source_reader=FileSourceReader(),
         lock_manager=FileLockManager(),
         backend_runner=LatexmkRunner(),
@@ -124,12 +131,10 @@ def _build_services(
     )
 
 
-def tex_install(
-    workspace_root: Optional[Path] = None, config: Optional[Path] = None
-) -> TexDependencyResult:
+def tex_install(location: LocationRequest = LocationRequest()) -> TexDependencyResult:
     """Install the declared TeX dependency closure."""
-    services = create_services(config)
-    root = _resolve_tex_workspace(workspace_root, services)
+    services = create_services(location)
+    root, _ = _locate_tex_workspace(services)
     runtime = _tex_runtime_services(services)
     return execute_tex_install(
         root,
@@ -142,50 +147,40 @@ def tex_install(
     )
 
 
-def tex_check(
-    workspace_root: Optional[Path] = None, config: Optional[Path] = None
-) -> TexDependencyResult:
+def tex_check(location: LocationRequest = LocationRequest()) -> TexDependencyResult:
     """Validate the selected TeX dependency snapshot."""
-    services = create_services(config)
-    return execute_tex_check(
-        _resolve_tex_workspace(workspace_root, services), _tex_runtime_services(services)
-    )
+    services = create_services(location)
+    root, _ = _locate_tex_workspace(services)
+    return execute_tex_check(root, _tex_runtime_services(services))
 
 
-def tex_inspect(
-    workspace_root: Optional[Path] = None, config: Optional[Path] = None
-) -> TexDependencyResult:
+def tex_inspect(location: LocationRequest = LocationRequest()) -> TexDependencyResult:
     """Inspect the selected TeX dependency snapshot."""
-    services = create_services(config)
-    return execute_tex_inspect(
-        _resolve_tex_workspace(workspace_root, services), _tex_runtime_services(services)
-    )
+    services = create_services(location)
+    root, _ = _locate_tex_workspace(services)
+    return execute_tex_inspect(root, _tex_runtime_services(services))
 
 
 def tex_resolve(
-    reference: str, workspace_root: Optional[Path] = None, config: Optional[Path] = None
+    reference: str, location: LocationRequest = LocationRequest()
 ) -> TexResolutionResult:
     """Resolve one declared entry point from the selected TeX snapshot."""
-    services = create_services(config)
-    return execute_tex_resolve(
-        _resolve_tex_workspace(workspace_root, services),
-        reference,
-        _tex_runtime_services(services),
-    )
+    services = create_services(location)
+    root, _ = _locate_tex_workspace(services)
+    return execute_tex_resolve(root, reference, _tex_runtime_services(services))
 
 
 def build(
     source_file: Path,
     request: BuildRequest,
-    workspace_root: Optional[Path] = None,
-    config: Optional[Path] = None,
+    location: LocationRequest = LocationRequest(),
     post_processor: Optional["PostProcessor"] = None,
     route_resolvers: Optional[list[RouteResolver]] = None,
     engine_rules: Optional[list[EngineRule]] = None,
 ) -> BuildResult:
     """Composition root entry for the build use-case."""
-    infra = create_services(config)
-    ctx = _make_context(source_file, workspace_root)
+    infra = create_services(location)
+    ctx = _make_context(source_file, infra.locator)
     return execute_build(
         ctx=ctx,
         request=request,
@@ -198,13 +193,12 @@ def build(
 def inspect_engine_cmd(
     source_file: Path,
     request: BuildRequest,
-    workspace_root: Optional[Path] = None,
-    config: Optional[Path] = None,
+    location: LocationRequest = LocationRequest(),
     engine_rules: Optional[list[EngineRule]] = None,
 ) -> EngineDecision:
     """Composition root entry for inspect engine."""
-    services = create_services(config)
-    ctx = _make_context(source_file, workspace_root)
+    services = create_services(location)
+    ctx = _make_context(source_file, services.locator)
     return inspect_engine(
         ctx,
         request,
@@ -217,13 +211,12 @@ def inspect_engine_cmd(
 def inspect_route_cmd(
     source_file: Path,
     request: BuildRequest,
-    workspace_root: Optional[Path] = None,
-    config: Optional[Path] = None,
+    location: LocationRequest = LocationRequest(),
     route_resolvers: Optional[list[RouteResolver]] = None,
 ) -> RouteDecision:
     """Composition root entry for inspect route."""
-    services = create_services(config)
-    ctx = _make_context(source_file, workspace_root)
+    services = create_services(location)
+    ctx = _make_context(source_file, services.locator)
     return inspect_route(
         ctx,
         request,
@@ -233,11 +226,7 @@ def inspect_route_cmd(
     )
 
 
-def clean(
-    target: Path,
-    workspace_root: Optional[Path] = None,
-    config: Optional[Path] = None,
-) -> CleanResult:
+def clean(target: Path, location: LocationRequest = LocationRequest()) -> CleanResult:
     """Composition root entry for the clean use-case.
 
     A source target resolves its workspace root as ``build`` does, so that ``clean`` reads the same
@@ -245,12 +234,9 @@ def clean(
     resolves its workspace root from that folder, so that ``clean`` refuses the configured state
     folder of that workspace.
     """
-    services = create_services(config)
+    services = create_services(location)
     resolved = target.expanduser().resolve()
-    root = resolve_workspace_root(
-        cli_workspace_root=workspace_root,
-        source_dir=resolved.parent if target.suffix == ".tex" else resolved,
-    )
+    root = services.locator.root_of(resolved.parent if target.suffix == ".tex" else resolved)
     return execute_clean(target, root, services.config_loader, services.workspace_ops)
 
 
@@ -271,67 +257,71 @@ def check_log(
     )
 
 
-def doctor(
-    workspace_root: Optional[Path] = None,
-    config: Optional[Path] = None,
-) -> DoctorResult:
+def doctor(location: LocationRequest = LocationRequest()) -> DoctorResult:
     """Composition root entry for the doctor use-case.
 
     A root that does not resolve, or a file between the root and the current folder that sets a key
-    of the root only, is reported among the checks instead of stopping the command.
+    of the root only, is reported among the checks instead of stopping the command. The report of
+    the rule that selected the root comes from the same answer of Hodegos as the root itself.
     """
-    services = create_services(config)
+    services = create_services(location)
     try:
-        root = _resolve_tex_workspace(workspace_root, services)
+        root, found = _locate_tex_workspace(services)
     except ConfigError as exc:
         return execute_doctor(None, services.config_loader, services.probe, root_error=exc)
     return execute_doctor(
         root,
         services.config_loader,
         services.probe,
-        root_origin=describe_workspace_root(root, workspace_root),
+        root_origin=services.locator.describe(found),
     )
+
+
+def init(location: LocationRequest = LocationRequest(), force: bool = False) -> int:
+    """Composition root entry for ``init``: writes the wrapper script at the root of the command.
+
+    The location options select the root only. The wrapper carries none of them, so each command
+    run through the wrapper states its own options.
+    """
+    return execute_init(WorkspaceLocator(location).root_of(), force=force)
 
 
 def batch(
     source_dir: Path,
     request: BuildRequest,
-    workspace_root: Optional[Path] = None,
-    config: Optional[Path] = None,
+    location: LocationRequest = LocationRequest(),
     post_processor: Optional["PostProcessor"] = None,
     route_resolvers: Optional[list[RouteResolver]] = None,
     engine_rules: Optional[list[EngineRule]] = None,
 ) -> BatchResult:
-    """Composition root entry for the batch use-case."""
-    infra = create_services(config)
-    ws = resolve_workspace_root(
-        cli_workspace_root=workspace_root, source_dir=source_dir.expanduser().resolve()
-    )
+    """Composition root entry for the batch use-case.
+
+    Each source folder resolves its own root through the locator of the command, so that a folder
+    below a nested boundary builds against the root of that boundary.
+    """
+    infra = create_services(location)
     return execute_batch(
         source_dir=source_dir,
-        workspace_root=ws,
+        workspace_root=infra.locator.root_of(source_dir.expanduser().resolve()),
         request=request,
         services=_build_services(infra, post_processor),
         route_resolvers=route_resolvers,
         engine_rules=engine_rules,
-        root_of=lambda folder: resolve_workspace_root(
-            cli_workspace_root=workspace_root, source_dir=folder.expanduser().resolve()
-        ),
+        root_of=infra.locator.root_of,
     )
 
 
 def variants(
     source_file: Path,
     request: BuildRequest,
-    workspace_root: Optional[Path] = None,
-    config: Optional[Path] = None,
+    location: LocationRequest = LocationRequest(),
     post_processor: Optional["PostProcessor"] = None,
     route_resolvers: Optional[list[RouteResolver]] = None,
     engine_rules: Optional[list[EngineRule]] = None,
 ) -> VariantsResult:
     """Composition root entry for the variants use-case."""
-    infra = create_services(config)
-    ctx = _make_context(source_file, workspace_root)
+    infra = create_services(location)
+    ctx = _make_context(source_file, infra.locator)
     return execute_variants(
         ctx=ctx,
         request=request,
@@ -341,33 +331,27 @@ def variants(
     )
 
 
-def _make_context(
-    source_file: Path,
-    cli_workspace_root: Optional[Path],
-) -> SourceContext:
-    """Construct a SourceContext with resolved workspace root."""
+def _make_context(source_file: Path, locator: WorkspaceLocator) -> SourceContext:
+    """Construct a SourceContext with the workspace root of the folder of the source."""
     source_file = source_file.expanduser().resolve()
     source_dir = source_file.parent
-
-    workspace_root = resolve_workspace_root(
-        cli_workspace_root=cli_workspace_root,
-        source_dir=source_dir,
-    )
-
     return SourceContext(
         source_file=source_file,
         source_dir=source_dir,
-        workspace_root=workspace_root,
+        workspace_root=locator.root_of(source_dir),
     )
 
 
-def _resolve_tex_workspace(workspace_root: Optional[Path], services: Services) -> Path:
+def _locate_tex_workspace(services: Services) -> tuple[Path, Discovery]:
     """Resolve the root of a command that names no source, from the current folder upward.
 
     A file between the root and the current folder that sets a key of the root only stops the
     command, as it stops a build of a source in the current folder. Otherwise, the command would
     act on the dependencies of the root while the file of the current folder declares its own.
+
+    Returns the real path of the root, and the answer of Hodegos that selected it.
     """
-    root = resolve_workspace_root(cli_workspace_root=workspace_root)
+    found = services.locator.locate()
+    root = found.root.resolve()
     check_root_only_keys(root, Path.cwd().resolve(), services.config_loader)
-    return root
+    return root, found

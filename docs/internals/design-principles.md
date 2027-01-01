@@ -84,6 +84,7 @@ ktisma/
     infra/
         __init__.py
         workspace.py
+        location.py
         config_loader.py
         source_reader.py
         locks.py

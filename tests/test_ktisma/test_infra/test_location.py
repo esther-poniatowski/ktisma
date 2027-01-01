@@ -1,14 +1,20 @@
-"""Tests for ktisma.infra.workspace – workspace root resolution."""
+"""Tests for ktisma.infra.location – workspace root resolution by the locator."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
 from ktisma.domain.errors import ConfigError
 from ktisma.domain.exit_codes import ExitCode
-from ktisma.infra.workspace import resolve_workspace_root
+from ktisma.infra.location import LocationRequest, WorkspaceLocator
+
+
+def _root_of(root: Optional[Path] = None, start: Optional[Path] = None) -> Path:
+    """Return the root that a command with the option ``--root`` set to ``root`` resolves."""
+    return WorkspaceLocator(LocationRequest(root=root)).root_of(start)
 
 
 @pytest.fixture(autouse=True)
@@ -27,7 +33,7 @@ class TestCliFlag:
     def test_cli_flag_returns_resolved_path(self, tmp_path: Path) -> None:
         ws = tmp_path / "my_workspace"
         ws.mkdir()
-        result = resolve_workspace_root(cli_workspace_root=ws)
+        result = _root_of(root=ws)
         assert result == ws.resolve()
 
     def test_cli_flag_overrides_env_var(
@@ -38,7 +44,7 @@ class TestCliFlag:
         ws_env = tmp_path / "env_ws"
         ws_env.mkdir()
         monkeypatch.setenv("KTISMA_ROOT", str(ws_env))
-        result = resolve_workspace_root(cli_workspace_root=ws_cli)
+        result = _root_of(root=ws_cli)
         assert result == ws_cli.resolve()
 
     def test_relative_cli_flag_is_read_from_the_current_folder(
@@ -47,15 +53,7 @@ class TestCliFlag:
         ws = tmp_path / "ws"
         ws.mkdir()
         monkeypatch.chdir(tmp_path)
-        result = resolve_workspace_root(cli_workspace_root=Path("ws"))
-        assert result == ws.resolve()
-
-    def test_cli_flag_expands_user(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        """A tilde that the shell leaves in --root=~/ws names the home folder."""
-        ws = tmp_path / "ws"
-        ws.mkdir()
-        monkeypatch.setenv("HOME", str(tmp_path))
-        result = resolve_workspace_root(cli_workspace_root=Path("~/ws"))
+        result = _root_of(root=Path("ws"))
         assert result == ws.resolve()
 
 
@@ -71,7 +69,7 @@ class TestEnvVar:
         ws = tmp_path / "env_ws"
         ws.mkdir()
         monkeypatch.setenv("KTISMA_ROOT", str(ws))
-        result = resolve_workspace_root()
+        result = _root_of()
         assert result == ws.resolve()
 
     def test_env_var_overrides_config_ancestor(
@@ -83,7 +81,7 @@ class TestEnvVar:
         source_dir.mkdir(parents=True)
         (tmp_path / "project" / "ktisma.toml").write_text("[build]\n")
         monkeypatch.setenv("KTISMA_ROOT", str(ws_env))
-        result = resolve_workspace_root(source_dir=source_dir)
+        result = _root_of(start=source_dir)
         assert result == ws_env.resolve()
 
     def test_empty_env_var_is_ignored(
@@ -92,7 +90,7 @@ class TestEnvVar:
         """An empty string in the env var should be treated as unset."""
         monkeypatch.setenv("KTISMA_ROOT", "")
         monkeypatch.chdir(tmp_path)
-        result = resolve_workspace_root()
+        result = _root_of()
         assert result == tmp_path.resolve()
 
     def test_relative_env_var_is_read_from_the_current_folder(
@@ -104,7 +102,7 @@ class TestEnvVar:
         source_dir.mkdir(parents=True)
         monkeypatch.setenv("KTISMA_ROOT", "env_ws")
         monkeypatch.chdir(tmp_path)
-        assert resolve_workspace_root(source_dir=source_dir) == ws.resolve()
+        assert _root_of(start=source_dir) == ws.resolve()
 
     def test_relative_env_var_ignores_a_configured_folder_beside_the_source(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -117,7 +115,7 @@ class TestEnvVar:
         (source_dir / "env_ws" / "ktisma.toml").write_text("[build]\n")
         monkeypatch.setenv("KTISMA_ROOT", "env_ws")
         monkeypatch.chdir(tmp_path)
-        assert resolve_workspace_root(source_dir=source_dir) == ws.resolve()
+        assert _root_of(start=source_dir) == ws.resolve()
 
 
 class TestRetiredEnvVar:
@@ -130,7 +128,7 @@ class TestRetiredEnvVar:
         former.mkdir()
         monkeypatch.setenv("KTISMA_WORKSPACE_ROOT", str(former))
         monkeypatch.chdir(tmp_path)
-        assert resolve_workspace_root() == tmp_path.resolve()
+        assert _root_of() == tmp_path.resolve()
 
     def test_former_variable_is_ignored_when_new_variable_is_empty(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -140,7 +138,7 @@ class TestRetiredEnvVar:
         monkeypatch.setenv("KTISMA_ROOT", "")
         monkeypatch.setenv("KTISMA_WORKSPACE_ROOT", str(former))
         monkeypatch.chdir(tmp_path)
-        assert resolve_workspace_root() == tmp_path.resolve()
+        assert _root_of() == tmp_path.resolve()
 
 
 # ---------------------------------------------------------------------------
@@ -153,7 +151,7 @@ class TestConfigAncestor:
         source_dir = tmp_path / "project"
         source_dir.mkdir()
         (source_dir / "ktisma.toml").write_text("[build]\n")
-        result = resolve_workspace_root(source_dir=source_dir)
+        result = _root_of(start=source_dir)
         assert result == source_dir.resolve()
 
     def test_finds_config_in_ancestor_dir(self, tmp_path: Path) -> None:
@@ -162,7 +160,7 @@ class TestConfigAncestor:
         (root_dir / "ktisma.toml").write_text("[build]\n")
         source_dir = root_dir / "chapters" / "ch1"
         source_dir.mkdir(parents=True)
-        result = resolve_workspace_root(source_dir=source_dir)
+        result = _root_of(start=source_dir)
         assert result == root_dir.resolve()
 
     def test_finds_config_in_dot_config(self, tmp_path: Path) -> None:
@@ -171,7 +169,7 @@ class TestConfigAncestor:
         (root_dir / ".config" / "ktisma.toml").write_text("[build]\n")
         source_dir = root_dir / "chapters"
         source_dir.mkdir()
-        assert resolve_workspace_root(source_dir=source_dir) == root_dir.resolve()
+        assert _root_of(start=source_dir) == root_dir.resolve()
 
     def test_finds_config_in_config_folder(self, tmp_path: Path) -> None:
         root_dir = tmp_path / "project"
@@ -179,7 +177,7 @@ class TestConfigAncestor:
         (root_dir / "config" / "ktisma.toml").write_text("[build]\n")
         source_dir = root_dir / "chapters"
         source_dir.mkdir()
-        assert resolve_workspace_root(source_dir=source_dir) == root_dir.resolve()
+        assert _root_of(start=source_dir) == root_dir.resolve()
 
     def test_ignores_a_folder_that_no_place_admits(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -190,7 +188,7 @@ class TestConfigAncestor:
         source_dir = root_dir / "chapters"
         source_dir.mkdir()
         monkeypatch.chdir(tmp_path)
-        assert resolve_workspace_root(source_dir=source_dir) == tmp_path.resolve()
+        assert _root_of(start=source_dir) == tmp_path.resolve()
 
     def test_outermost_ancestor_wins(self, tmp_path: Path) -> None:
         """When multiple ancestors hold ktisma.toml, the outermost one wins."""
@@ -200,7 +198,7 @@ class TestConfigAncestor:
         deep.mkdir(parents=True)
         (outer / "ktisma.toml").write_text("[build]\n")
         (inner / "ktisma.toml").write_text("[build]\n")
-        result = resolve_workspace_root(source_dir=deep)
+        result = _root_of(start=deep)
         assert result == outer.resolve()
 
     def test_outermost_ancestor_wins_across_places(self, tmp_path: Path) -> None:
@@ -210,7 +208,7 @@ class TestConfigAncestor:
         (outer / ".config" / "ktisma.toml").write_text("[build]\n")
         inner.mkdir()
         (inner / "ktisma.toml").write_text("[build]\n")
-        result = resolve_workspace_root(source_dir=inner)
+        result = _root_of(start=inner)
         assert result == outer.resolve()
 
     def test_two_places_of_the_found_root_are_a_config_error(self, tmp_path: Path) -> None:
@@ -219,7 +217,7 @@ class TestConfigAncestor:
         (source_dir / "ktisma.toml").write_text("[build]\n")
         (source_dir / "config" / "ktisma.toml").write_text("[build]\n")
         with pytest.raises(ConfigError) as exc_info:
-            resolve_workspace_root(source_dir=source_dir)
+            _root_of(start=source_dir)
         [diagnostic] = exc_info.value.diagnostics
         assert diagnostic.code == "competing-places"
         assert exc_info.value.exit_code == ExitCode.CONFIG_ERROR
@@ -232,7 +230,7 @@ class TestConfigAncestor:
         source_dir.mkdir()
         (source_dir / ".ktisma.toml").write_text("[build]\n")
         monkeypatch.chdir(tmp_path)
-        result = resolve_workspace_root(source_dir=source_dir)
+        result = _root_of(start=source_dir)
         assert result == tmp_path.resolve()
 
     def test_no_config_ancestor_falls_through(
@@ -242,7 +240,7 @@ class TestConfigAncestor:
         source_dir = tmp_path / "project" / "src"
         source_dir.mkdir(parents=True)
         monkeypatch.chdir(tmp_path)
-        result = resolve_workspace_root(source_dir=source_dir)
+        result = _root_of(start=source_dir)
         assert result == tmp_path.resolve()
 
     def test_search_starts_at_the_current_folder_without_a_source(
@@ -253,7 +251,7 @@ class TestConfigAncestor:
         sub.mkdir(parents=True)
         (root_dir / "ktisma.toml").write_text("[build]\n")
         monkeypatch.chdir(sub)
-        assert resolve_workspace_root() == root_dir.resolve()
+        assert _root_of() == root_dir.resolve()
 
 
 # ---------------------------------------------------------------------------
@@ -266,7 +264,7 @@ class TestCwdFallback:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.chdir(tmp_path)
-        result = resolve_workspace_root()
+        result = _root_of()
         assert result == tmp_path.resolve()
 
     def test_cwd_when_source_dir_has_no_config(
@@ -275,7 +273,7 @@ class TestCwdFallback:
         monkeypatch.chdir(tmp_path)
         source_dir = tmp_path / "no_config"
         source_dir.mkdir()
-        result = resolve_workspace_root(source_dir=source_dir)
+        result = _root_of(start=source_dir)
         assert result == tmp_path.resolve()
 
     def test_cwd_itself_when_the_search_from_the_source_finds_nothing(
@@ -289,7 +287,7 @@ class TestCwdFallback:
         source_dir = tmp_path / "elsewhere"
         source_dir.mkdir()
         monkeypatch.chdir(cwd)
-        assert resolve_workspace_root(source_dir=source_dir) == cwd.resolve()
+        assert _root_of(start=source_dir) == cwd.resolve()
 
 
 # ---------------------------------------------------------------------------
@@ -310,14 +308,14 @@ class TestEdgeCases:
         (source_dir / "ktisma.toml").write_text("[build]\n")
         monkeypatch.setenv("KTISMA_ROOT", str(env_ws))
 
-        result = resolve_workspace_root(cli_workspace_root=cli_ws, source_dir=source_dir)
+        result = _root_of(root=cli_ws, start=source_dir)
         assert result == cli_ws.resolve()
 
     def test_result_is_always_absolute(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.chdir(tmp_path)
-        result = resolve_workspace_root()
+        result = _root_of()
         assert result.is_absolute()
 
     def test_symlinked_source_dir_resolved(self, tmp_path: Path) -> None:
@@ -327,5 +325,5 @@ class TestEdgeCases:
         (real_dir / "ktisma.toml").write_text("[build]\n")
         link = tmp_path / "link_project"
         link.symlink_to(real_dir)
-        result = resolve_workspace_root(source_dir=link)
+        result = _root_of(start=link)
         assert result == real_dir.resolve()

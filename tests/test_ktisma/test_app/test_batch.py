@@ -12,6 +12,7 @@ from ktisma.domain.context import BuildRequest
 from ktisma.domain.diagnostics import DiagnosticLevel
 from ktisma.domain.exit_codes import ExitCode
 from ktisma.infra.config_loader import TomlConfigLoader
+from ktisma.infra.location import WorkspaceLocator
 from ktisma.infra.source_reader import FileSourceReader
 
 from .test_build import (
@@ -71,7 +72,7 @@ def _write(path: Path, text: str) -> Path:
 def _batch(workspace_root: Path, source_dir: Path) -> BatchResult:
     """Run batch on real sources and real configuration files, with a fake compiler."""
     services = BuildServices(
-        config_loader=TomlConfigLoader(),
+        config_loader=TomlConfigLoader(WorkspaceLocator()),
         source_reader=FileSourceReader(),
         lock_manager=FakeLockManager(),
         backend_runner=FakeBackendRunner(),

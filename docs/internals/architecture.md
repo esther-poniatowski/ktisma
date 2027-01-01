@@ -61,6 +61,7 @@ Effectful layer. Implements application-defined protocols. Performs filesystem I
 | --- | --- | --- |
 | `workspace.py` | `FileWorkspaceOps` | `WorkspaceOps` |
 | `config_loader.py` | `TomlConfigLoader` | `ConfigLoader` |
+| `location.py` | `WorkspaceLocator` | none |
 | `source_reader.py` | `FileSourceReader` | `SourceReader` |
 | `locks.py` | `FileLockManager` | `LockManager` |
 | `materialize.py` | `FileMaterializer` | `Materializer` |
@@ -69,7 +70,14 @@ Effectful layer. Implements application-defined protocols. Performs filesystem I
 | `prerequisites.py` | `SystemPrerequisiteProbe` | `PrerequisiteProbe` |
 | `tex_dependencies.py` | `GitTexSourceFetcher`, `L3BuildTexPackageBuilder`, `KpsewhichTexPathResolver`, `FileTexSnapshotStore` | TeX dependency protocols |
 
-`workspace.py` also provides the standalone function `resolve_workspace_root()` for workspace root resolution. The function `resolve_workspace_root()` and the loader `TomlConfigLoader` locate the root and the configuration files through [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). Both pass to Hodegos the convention of Ktisma, the constant `TOOL` of `config_loader.py`.
+`location.py` is the only module that calls [Hodegos](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md). The module holds the convention of Ktisma, the constant `TOOL`, and the value class `LocationRequest`. Each instance of that class holds the location options of one command: `--root`, `--config` and `--config-for`. For a folder, the locator `WorkspaceLocator` returns four results:
+
+- the root;
+- the rule that selected the root;
+- the workspace-root file, if any, and its source: a place, a named place or the option `--config`;
+- the stack of configuration files from the root down to the folder.
+
+The loader `TomlConfigLoader` reads the files of that stack, and the layer of the root is the file that configures the root folder.
 
 ### Adapters (`adapters/`)
 
@@ -128,8 +136,8 @@ Two additional protocols support extension points:
 
 `adapters/bootstrap.py` is the single module that wires concrete infrastructure into application use-cases. The composition root also exposes the supported extension hooks (`engine_rules`, `route_resolvers`, `post_processor`) on the public adapter entry points. The bootstrap sequence:
 
-1. Instantiates all infrastructure implementations (`TomlConfigLoader`, `FileSourceReader`, `FileLockManager`, `LatexmkRunner`, `FileMaterializer`, `SystemPrerequisiteProbe`, `FileWorkspaceOps`).
-2. Resolves workspace root and constructs `SourceContext`.
+1. Instantiates the infrastructure implementations (`WorkspaceLocator`, `TomlConfigLoader`, `FileSourceReader`, `FileLockManager`, `LatexmkRunner`, `FileMaterializer`, `SystemPrerequisiteProbe`, `FileWorkspaceOps`, and the four classes of `tex_dependencies.py`). The composition root builds one locator from the `LocationRequest` of the command and gives it to the loader.
+2. Resolves workspace root through the locator and constructs `SourceContext`.
 3. Calls the appropriate application function with all dependencies injected.
 
 No other module performs this wiring.
@@ -218,7 +226,8 @@ src/ktisma/
 │   ├── variants.py          execute_variants(), VariantsResult
 │   └── tex_dependencies.py  Install, check, and inspect dependency snapshots
 ├── infra/
-│   ├── workspace.py         FileWorkspaceOps, resolve_workspace_root()
+│   ├── workspace.py         FileWorkspaceOps
+│   ├── location.py          LocationRequest, WorkspaceLocator, TOOL
 │   ├── config_loader.py     TomlConfigLoader
 │   ├── source_reader.py     FileSourceReader
 │   ├── locks.py             FileLockManager

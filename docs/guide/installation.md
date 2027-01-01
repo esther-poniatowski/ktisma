@@ -6,7 +6,7 @@
 - **The Python package Hodegos**. Hodegos locates the workspace root and the configuration files of Ktisma, as its [specification](https://github.com/esther-poniatowski/hodegos/blob/main/docs/specification.md) states. Hodegos depends on the standard library only. A vendored copy of Ktisma runs with the interpreter `python3`, so Hodegos must be installed for that interpreter:
 
   ```sh
-  python3 -m pip install "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@a151a28010058fda08a652aea345422037ff0d3c"
+  python3 -m pip install "hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@00e15bda164c6e539b01ca6a33a12c61a2c00933"
   ```
 - **A TeX distribution** (TeX Live, MacTeX, MiKTeX) with the engine in use (`pdflatex`, `lualatex`, or `xelatex`).
 - **latexmk** on the `PATH`. Most TeX distributions include it.

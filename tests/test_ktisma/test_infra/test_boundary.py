@@ -14,8 +14,8 @@ from ktisma.domain.context import BuildRequest
 from ktisma.domain.errors import ConfigError, ConfigLoadError
 from ktisma.domain.exit_codes import ExitCode
 from ktisma.infra.config_loader import TomlConfigLoader
+from ktisma.infra.location import LocationRequest, WorkspaceLocator
 from ktisma.infra.source_reader import FileSourceReader
-from ktisma.infra.workspace import describe_workspace_root, resolve_workspace_root
 
 from ..test_app.test_build import (
     FakeBackendRunner,
@@ -24,6 +24,7 @@ from ..test_app.test_build import (
     FakePrerequisiteProbe,
     FakeWorkspaceOps,
 )
+from .test_location import _root_of
 
 SCHEMA = '_schema = "ktisma:configuration@2"\n'
 DEPENDENCY = (
@@ -62,15 +63,15 @@ def _nested(tmp_path: Path, *, mark: bool = True, nested_text: str = "") -> tupl
 class TestResolution:
     def test_a_marked_file_is_the_root_of_its_sources(self, tmp_path: Path) -> None:
         _, nested = _nested(tmp_path)
-        assert resolve_workspace_root(source_dir=nested / "doc" / "tex") == nested
+        assert _root_of(start=nested / "doc" / "tex") == nested
 
     def test_without_a_mark_the_outermost_folder_wins(self, tmp_path: Path) -> None:
         outer, nested = _nested(tmp_path, mark=False)
-        assert resolve_workspace_root(source_dir=nested / "doc" / "tex") == outer
+        assert _root_of(start=nested / "doc" / "tex") == outer
 
     def test_root_false_marks_no_boundary(self, tmp_path: Path) -> None:
         outer, nested = _nested(tmp_path, mark=False, nested_text="root = false\n")
-        assert resolve_workspace_root(source_dir=nested / "doc") == outer
+        assert _root_of(start=nested / "doc") == outer
 
     def test_a_variable_above_the_boundary_is_an_error(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -78,7 +79,7 @@ class TestResolution:
         outer, nested = _nested(tmp_path)
         monkeypatch.setenv("KTISMA_ROOT", str(outer))
         with pytest.raises(ConfigError) as caught:
-            resolve_workspace_root(source_dir=nested / "doc")
+            _root_of(start=nested / "doc")
         [diagnostic] = caught.value.diagnostics
         assert diagnostic.code == "crossed-boundary"
         assert str(nested) in diagnostic.message
@@ -91,29 +92,29 @@ class TestResolution:
         link.symlink_to(outer, target_is_directory=True)
         monkeypatch.setenv("KTISMA_ROOT", str(link))
         with pytest.raises(ConfigError) as caught:
-            resolve_workspace_root(source_dir=nested / "doc")
+            _root_of(start=nested / "doc")
         assert caught.value.diagnostics[0].code == "crossed-boundary"
 
     def test_an_option_naming_the_boundary_is_accepted(self, tmp_path: Path) -> None:
         _, nested = _nested(tmp_path)
-        assert resolve_workspace_root(cli_workspace_root=nested, source_dir=nested / "doc") == (
-            nested
-        )
+        assert _root_of(root=nested, start=nested / "doc") == (nested)
 
     def test_a_file_that_does_not_parse_stops_the_search(self, tmp_path: Path) -> None:
         _, nested = _nested(tmp_path, mark=False, nested_text="[build\n")
         with pytest.raises(ConfigLoadError):
-            resolve_workspace_root(source_dir=nested / "doc")
+            _root_of(start=nested / "doc")
 
     def test_origin_names_the_marked_file(self, tmp_path: Path) -> None:
         _, nested = _nested(tmp_path)
-        origin = describe_workspace_root(nested, None)
+        locator = WorkspaceLocator()
+        origin = locator.describe(locator.locate(nested))
         assert "root = true" in origin
         assert str(nested / "ktisma.toml") in origin
 
     def test_origin_names_the_outermost_file(self, tmp_path: Path) -> None:
         outer, _ = _nested(tmp_path, mark=False)
-        assert "outermost" in describe_workspace_root(outer, None)
+        locator = WorkspaceLocator()
+        assert "outermost" in locator.describe(locator.locate(outer))
 
 
 class TestLayers:
@@ -123,7 +124,7 @@ class TestLayers:
         """Reading the files of a folder checks no boundary between the current folder and it."""
         outer, nested = _nested(tmp_path)
         monkeypatch.chdir(nested / "doc")
-        layers = TomlConfigLoader().load_layers(outer, outer)
+        layers = TomlConfigLoader(WorkspaceLocator()).load_layers(outer, outer)
         assert [layer.source for layer in layers] == [outer / "config" / "ktisma.toml"]
 
 
@@ -133,7 +134,7 @@ class TestCommandsWithoutSource:
     ) -> None:
         outer, nested = _nested(tmp_path, mark=False, nested_text=DEPENDENCY)
         with pytest.raises(ConfigError) as caught:
-            check_root_only_keys(outer, nested / "doc", TomlConfigLoader())
+            check_root_only_keys(outer, nested / "doc", TomlConfigLoader(WorkspaceLocator()))
         [diagnostic] = caught.value.diagnostics
         assert diagnostic.code == "tex-dependencies-not-root"
         assert "root = true" in diagnostic.message
@@ -141,7 +142,7 @@ class TestCommandsWithoutSource:
 
     def test_a_current_folder_outside_the_root_is_not_checked(self, tmp_path: Path) -> None:
         outer, _ = _nested(tmp_path, mark=False, nested_text=DEPENDENCY)
-        check_root_only_keys(outer, tmp_path, TomlConfigLoader())
+        check_root_only_keys(outer, tmp_path, TomlConfigLoader(WorkspaceLocator()))
 
     def test_tex_check_stops_where_a_build_stops(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -163,6 +164,33 @@ class TestCommandsWithoutSource:
 
 
 class TestBatch:
+    def test_a_nested_boundary_holds_below_an_outer_named_place(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A folder below a nested boundary builds against that boundary, under a named file."""
+        outer = tmp_path / "outer"
+        settings = _write(tmp_path / "settings.toml", SCHEMA + '[build]\nout_dir_name = ".outer"\n')
+        _write(outer / "nested" / "ktisma.toml", SCHEMA + "root = true\n")
+        _write(outer / "a" / "doc.tex", DOCUMENT)
+        _write(outer / "nested" / "b" / "doc.tex", DOCUMENT)
+        location = LocationRequest(places=((outer, settings),))
+        services = bootstrap.create_services(location)
+        backend = FakeBackendRunner()
+        monkeypatch.setattr(services, "backend_runner", backend)
+        monkeypatch.setattr(services, "lock_manager", FakeLockManager())
+        monkeypatch.setattr(services, "materializer", FakeMaterializer())
+        monkeypatch.setattr(services, "probe", FakePrerequisiteProbe())
+        monkeypatch.setattr(bootstrap, "create_services", lambda _location: services)
+
+        result = bootstrap.batch(outer, BuildRequest(), location)
+
+        assert result.exit_code == ExitCode.SUCCESS
+        build_dirs = {
+            call["source_file"].parent.name: call["build_dir"] for call in backend.compile_calls
+        }
+        assert ".outer" in build_dirs["a"].parts
+        assert ".ktisma_build" in build_dirs["b"].parts
+
     def test_each_source_builds_against_the_root_of_its_folder(self, tmp_path: Path) -> None:
         outer = tmp_path / "outer"
         _write(outer / "ktisma.toml", SCHEMA + '[build]\nout_dir_name = ".outer_build"\n')
@@ -171,7 +199,7 @@ class TestBatch:
         _write(outer / "nested" / "b" / "doc.tex", DOCUMENT)
         backend = FakeBackendRunner()
         services = BuildServices(
-            config_loader=TomlConfigLoader(),
+            config_loader=TomlConfigLoader(WorkspaceLocator()),
             source_reader=FileSourceReader(),
             lock_manager=FakeLockManager(),
             backend_runner=backend,
@@ -184,7 +212,7 @@ class TestBatch:
             workspace_root=outer,
             request=BuildRequest(),
             services=services,
-            root_of=lambda folder: resolve_workspace_root(source_dir=folder),
+            root_of=lambda folder: _root_of(start=folder),
         )
         build_dirs = {
             call["source_file"].parent.name: call["build_dir"] for call in backend.compile_calls

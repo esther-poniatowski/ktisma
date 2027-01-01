@@ -28,5 +28,5 @@ dependencies:
   - esbonio
   - pip
   - pip:
-      - hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@15b547f50ebda5bd78070396a52c11cc894f4a7b
+      - hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@00e15bda164c6e539b01ca6a33a12c61a2c00933
 variables:

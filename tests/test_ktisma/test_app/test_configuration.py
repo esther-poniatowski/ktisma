@@ -165,6 +165,9 @@ def test_overlay_schema_version_does_not_downgrade_workspace(tmp_path: Path) -> 
 def test_route_target_of_an_overlay_is_relative_to_the_root(tmp_path: Path) -> None:
     """A path written in an overlay reads from the root, like a path in the root file."""
     from ktisma.infra.config_loader import TomlConfigLoader
+    from ktisma.infra.location import (  # pylint: disable=import-outside-toplevel
+        WorkspaceLocator,
+    )
 
     (tmp_path / "ktisma.toml").write_text(
         '_schema = "ktisma:configuration@1"\n[routes]\n"a/*.tex" = "root-out/"\n'
@@ -173,7 +176,7 @@ def test_route_target_of_an_overlay_is_relative_to_the_root(tmp_path: Path) -> N
     source_dir.mkdir()
     (source_dir / "ktisma.toml").write_text('[routes]\n"papers/*.tex" = "overlay-out/"\n')
 
-    config, _ = load_resolved_config(tmp_path, source_dir, TomlConfigLoader())
+    config, _ = load_resolved_config(tmp_path, source_dir, TomlConfigLoader(WorkspaceLocator()))
 
     root = tmp_path.resolve()
     assert config.routes["a/*.tex"] == f"{root / 'root-out'}/"
@@ -246,11 +249,12 @@ def test_overlay_may_omit_the_schema_key(tmp_path: Path) -> None:
     assert config.build.synctex is False
 
 
-def test_outermost_overlay_requires_the_schema_key_without_a_root_file(tmp_path: Path) -> None:
-    with pytest.raises(ConfigError) as excinfo:
-        _load(tmp_path, [_overlay_layer(tmp_path, {"build": {"synctex": False}})])
+def test_overlay_without_a_root_file_needs_no_schema_key(tmp_path: Path) -> None:
+    """Only the file of the root declares the schema; a root without a file takes the default."""
+    config, _ = _load(tmp_path, [_overlay_layer(tmp_path, {"build": {"synctex": False}})])
 
-    assert [d.code for d in excinfo.value.diagnostics] == ["missing-schema"]
+    assert config.schema_version == 1
+    assert config.build.synctex is False
 
 
 @pytest.mark.parametrize(

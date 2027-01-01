@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from ktisma.adapters.bootstrap import LocationRequest
 from ktisma.adapters.cli import _build_parser, main
 from ktisma.domain.exit_codes import ExitCode
 
@@ -168,7 +169,7 @@ def test_build_with_root(mock_build):
     mock_build.return_value = _StubResult()
     main(["build", "main.tex", "--root", "/home/user/project"])
     call_kwargs = mock_build.call_args[1]
-    assert call_kwargs["workspace_root"] == Path("/home/user/project")
+    assert call_kwargs["location"].root == Path("/home/user/project")
 
 
 @pytest.mark.parametrize(
@@ -182,7 +183,7 @@ def test_tex_subcommands_dispatch(command, bootstrap_name):
         code = main(["tex", command, "--root", "/tmp/workspace", "--format", "json"])
 
     assert code == ExitCode.SUCCESS
-    assert mock_fn.call_args.args == (Path("/tmp/workspace"), None)
+    assert mock_fn.call_args.args == (LocationRequest(root=Path("/tmp/workspace")),)
 
 
 @patch("ktisma.adapters.bootstrap.tex_resolve")
@@ -203,7 +204,10 @@ def test_tex_resolve_prints_only_the_selected_path(mock_fn, capsys):
 
     assert code == ExitCode.SUCCESS
     assert capsys.readouterr().out == "/tmp/snapshot/fixture.sty\n"
-    assert mock_fn.call_args.args == ("fixture:fixture.sty", Path("/tmp/workspace"), None)
+    assert mock_fn.call_args.args == (
+        "fixture:fixture.sty",
+        LocationRequest(root=Path("/tmp/workspace")),
+    )
 
 
 @patch("ktisma.adapters.bootstrap.tex_resolve")
@@ -301,7 +305,7 @@ def test_clean_parses_target(mock_fn):
 def test_clean_with_root(mock_fn):
     mock_fn.return_value = _StubResult()
     main(["clean", "main.tex", "--root", "/home/user/project"])
-    assert mock_fn.call_args[1]["workspace_root"] == Path("/home/user/project")
+    assert mock_fn.call_args[1]["location"].root == Path("/home/user/project")
 
 
 # ---------------------------------------------------------------------------
@@ -583,7 +587,7 @@ def test_former_root_variable_is_ignored_without_warning(mock_build, capsys, mon
     monkeypatch.setenv("KTISMA_WORKSPACE_ROOT", "/tmp/workspace")
     mock_build.return_value = _StubResult()
     main(["build", "main.tex"])
-    assert mock_build.call_args[1]["workspace_root"] is None
+    assert mock_build.call_args[1]["location"].root is None
     assert "KTISMA_WORKSPACE_ROOT" not in capsys.readouterr().err
 
 
@@ -721,8 +725,8 @@ def test_unforeseen_error_prints_a_json_document(
 # --config: the configuration file of the workspace root, located with Hodegos
 # ---------------------------------------------------------------------------
 
-# Every command reading the configuration, which takes --config; init reads none.
-_CONFIG_COMMANDS = [command for command in _ROOT_COMMANDS if command != ["init"]]
+# Every command taking --root also takes --config and --config-for.
+_CONFIG_COMMANDS = _ROOT_COMMANDS
 
 _VALID = '_schema = "ktisma:configuration@1"\n'
 """Configuration that `ktisma inspect engine` reads with no error."""
@@ -737,17 +741,188 @@ def test_config_option_names_the_configuration_file(command, flag):
     assert args.config == Path("settings/ktisma.toml")
 
 
-def test_init_takes_no_config_option(capsys):
-    with pytest.raises(SystemExit):
-        main(["init", "--config", "ktisma.toml"])
-    assert "unrecognized arguments: --config" in capsys.readouterr().err
-
-
 @patch("ktisma.adapters.bootstrap.build")
 def test_build_passes_the_named_config(mock_build):
     mock_build.return_value = _StubResult()
     main(["build", "main.tex", "-c", "settings/ktisma.toml"])
-    assert mock_build.call_args[1]["config"] == Path("settings/ktisma.toml")
+    assert mock_build.call_args[1]["location"].config == Path("settings/ktisma.toml")
+
+
+# ---------------------------------------------------------------------------
+# --config-for: a configuration file bound to one folder
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("command", _CONFIG_COMMANDS, ids=" ".join)
+def test_config_for_pairs_each_folder_with_its_file(command):
+    """Each occurrence of --config-for keeps its folder beside its file."""
+    args = _build_parser().parse_args(
+        [*command, "--config-for", ".", "base.toml", "--config-for", "docs", "local.toml"]
+    )
+    assert [list(pair) for pair in args.config_for] == [
+        [Path("."), Path("base.toml")],
+        [Path("docs"), Path("local.toml")],
+    ]
+
+
+def test_config_for_takes_a_folder_and_a_file(capsys):
+    """An occurrence of --config-for without its file is a usage error."""
+    with pytest.raises(SystemExit) as caught:
+        main(["inspect", "engine", "main.tex", "--config-for", "."])
+    assert caught.value.code == ExitCode.CONFIG_ERROR
+    assert "argument --config-for: expected 2 arguments" in capsys.readouterr().err
+
+
+def test_path_options_expand_the_home_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """A tilde that the shell leaves after --option= names the home folder in every path option."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    args = _build_parser().parse_args(
+        ["build", "main.tex", "--root=~/ws", "--config=~/base.toml"]
+        + ["--config-for", "~/ws/docs", "~/local.toml"]
+    )
+    assert args.workspace_root == tmp_path / "ws"
+    assert args.config == tmp_path / "base.toml"
+    assert list(args.config_for[0]) == [tmp_path / "ws" / "docs", tmp_path / "local.toml"]
+
+
+def test_config_for_selects_the_workspace_and_an_overlay_within_boundaries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Named files configure the root and an overlay, and a nested boundary keeps its own file."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("KTISMA_ROOT", raising=False)
+    for folder in ("project/docs", "project/nested", "settings"):
+        Path(folder).mkdir(parents=True)
+    Path("settings/base.toml").write_text(
+        _VALID + '[engines]\ndefault = "xelatex"\n', encoding="utf-8"
+    )
+    Path("settings/local.toml").write_text('[engines]\ndefault = "lualatex"\n', encoding="utf-8")
+    Path("project/nested/ktisma.toml").write_text(_VALID + "root = true\n", encoding="utf-8")
+    options = ["--config-for", "project", "settings/base.toml"]
+    options += ["--config-for", "project/docs", "settings/local.toml"]
+    for folder, engine in [
+        ("project", "xelatex"),
+        ("project/docs", "lualatex"),
+        ("project/nested", "pdflatex"),
+    ]:
+        source = Path(folder) / "main.tex"
+        source.write_text("\\documentclass{article}\n", encoding="utf-8")
+        assert main(["inspect", "engine", str(source), *options, "--format", "json"]) == 0
+        assert json.loads(capsys.readouterr().out)["engine"] == engine
+
+
+def test_config_for_names_a_boundary_and_detects_a_crossed_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A named file that sets root = true makes its folder a boundary."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("KTISMA_ROOT", raising=False)
+    Path("nested").mkdir()
+    Path("nested/main.tex").write_text("\\documentclass{article}\n", encoding="utf-8")
+    Path("settings.toml").write_text(_VALID + "root = true\n", encoding="utf-8")
+    command = ["inspect", "engine", "nested/main.tex", "--config-for", "nested", "settings.toml"]
+    assert main(command) == ExitCode.SUCCESS
+    assert main([*command, "--root", "."]) == ExitCode.CONFIG_ERROR
+    assert "crossed-boundary" in capsys.readouterr().err
+
+
+def test_config_for_reports_a_competing_file(
+    source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A named file competes with a file at another place of its folder."""
+    (source.parent / "ktisma.toml").write_text(_VALID, encoding="utf-8")
+    named = source.parent / "other.toml"
+    named.write_text(_VALID, encoding="utf-8")
+    status = main(
+        ["inspect", "engine", str(source), "--config-for", str(source.parent), str(named)]
+    )
+    assert status == ExitCode.CONFIG_ERROR
+    assert "competing-places" in capsys.readouterr().err
+
+
+def test_config_for_rejects_a_missing_file_outside_the_search(
+    source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A named file that does not exist stops the command, even outside the search."""
+    status = main(["inspect", "engine", str(source), "--config-for", "other", "absent.toml"])
+    assert status == ExitCode.CONFIG_ERROR
+    assert "missing-config" in capsys.readouterr().err
+
+
+def test_config_for_with_config_is_an_invalid_request(
+    source: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The options --config and --config-for exclude each other."""
+    named = source.parent / "other.toml"
+    named.write_text(_VALID, encoding="utf-8")
+    status = main(
+        ["inspect", "engine", str(source), "--config", str(named)]
+        + ["--config-for", str(source.parent), str(named)]
+    )
+    assert status == ExitCode.CONFIG_ERROR
+    assert "invalid-request" in capsys.readouterr().err
+
+
+def test_named_overlay_of_a_root_without_a_file_needs_no_schema_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Only the file of the root declares `_schema`, so an overlay of a bare root may omit it."""
+    monkeypatch.chdir(tmp_path)
+    Path("docs").mkdir()
+    Path("docs/main.tex").write_text("\\documentclass{article}\n", encoding="utf-8")
+    Path("local.toml").write_text('[engines]\ndefault = "lualatex"\n', encoding="utf-8")
+    command = ["inspect", "engine", "docs/main.tex", "--root", "."]
+    status = main([*command, "--config-for", "docs", "local.toml", "--format", "json"])
+    assert status == ExitCode.SUCCESS
+    assert json.loads(capsys.readouterr().out)["engine"] == "lualatex"
+
+
+def test_config_selects_the_root_file_among_competing_places(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The file named by --config replaces the places of the root in the search of the root too."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("KTISMA_ROOT", raising=False)
+    Path("config").mkdir()
+    Path("ktisma.toml").write_text(_VALID, encoding="utf-8")
+    Path("config/ktisma.toml").write_text(_VALID, encoding="utf-8")
+    Path("main.tex").write_text("\\documentclass{article}\n", encoding="utf-8")
+    assert main(["inspect", "engine", "main.tex"]) == ExitCode.CONFIG_ERROR
+    assert main(["inspect", "engine", "main.tex", "--config", "ktisma.toml"]) == ExitCode.SUCCESS
+
+
+def test_doctor_reports_a_root_selected_through_a_named_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("KTISMA_ROOT", raising=False)
+    Path("settings").mkdir()
+    Path("settings/base.toml").write_text(_VALID, encoding="utf-8")
+    main(["doctor", "--config-for", ".", "settings/base.toml", "--format", "json"])
+    [message] = [
+        diagnostic["message"]
+        for diagnostic in json.loads(capsys.readouterr().out)["diagnostics"]
+        if diagnostic["code"] == "workspace-root"
+    ]
+    assert "outermost folder" in message
+    assert "named by --config-for" in message
+    assert str(tmp_path / "settings" / "base.toml") in message
+
+
+def test_init_takes_its_root_from_a_named_place_and_writes_no_option(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The location options select the root of init; the wrapper carries none of them."""
+    monkeypatch.delenv("KTISMA_ROOT", raising=False)
+    (tmp_path / "settings").mkdir()
+    (tmp_path / "settings" / "base.toml").write_text(_VALID, encoding="utf-8")
+    (tmp_path / "notes").mkdir()
+    monkeypatch.chdir(tmp_path / "notes")
+    code = main(["init", "--config-for", str(tmp_path), str(tmp_path / "settings/base.toml")])
+    assert code == ExitCode.SUCCESS
+    wrapper = (tmp_path / "scripts" / "ktisma").read_text()
+    assert "--config" not in wrapper
+    assert not (tmp_path / "notes" / "scripts").exists()
 
 
 def test_named_config_is_read_from_the_current_folder(
